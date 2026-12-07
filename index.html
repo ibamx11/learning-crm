@@ -259,6 +259,43 @@ input[type=date],input[type=month],input[type=time]{min-height:42px}
 .trow:last-child{border-bottom:0}
 .trow .who{flex:1;min-width:0}.trow .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trow a.mt{font-size:12px;color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;gap:4px;margin-top:2px}
+.chat{display:grid;grid-template-columns:minmax(230px,300px) 1fr;height:calc(100vh - 200px);min-height:440px;background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.ch-list{border-right:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;padding-bottom:8px}
+.ch-lh{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 6px;gap:8px}
+.ch-lh b{font-family:var(--serif);font-weight:400;font-size:24px}
+.ch-sec{padding:12px 16px 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.ch-item{display:flex;gap:10px;align-items:center;padding:9px 14px;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%;border-radius:0}
+.ch-item:hover{background:var(--paper)}
+.ch-item.on{background:color-mix(in srgb,var(--lime) 32%,transparent)}
+.ch-item .cnt{margin-left:4px;font-size:11px;background:var(--coral);color:#fff;border-radius:20px;padding:1px 7px;font-weight:700;flex-shrink:0}
+.ch-meta{min-width:0;flex:1}
+.ch-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ch-top b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.ch-top span{color:var(--muted);font-size:11.5px;flex-shrink:0}
+.ch-sub{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av.ic{background:var(--ink);color:var(--lime);display:grid;place-items:center}
+.ch-thread{display:flex;flex-direction:column;min-width:0;min-height:0}
+.ch-th{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.ch-th b{display:block;font-size:15px}
+.ch-th small{display:block;color:var(--muted);font-size:12px}
+.ch-msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:6px;background:var(--paper)}
+.msg{max-width:78%;align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:16px 16px 16px 5px;padding:7px 12px 5px}
+.msg.mine{align-self:flex-end;background:var(--ink);color:#fff;border-color:var(--ink);border-radius:16px 16px 5px 16px}
+.msg.par{background:#E6F3FD;border-color:#C5E2F8}
+.msg .who{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.msg .b{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.42}
+.msg .t{font-size:10.5px;opacity:.55;text-align:right;margin-top:1px}
+.ch-day{align-self:center;font-size:11.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:2px 10px;margin:8px 0 4px}
+.ch-note{font-size:12.5px;color:#7A5200;padding:7px 16px;background:var(--amber-s);border-bottom:1px solid var(--line)}
+.ch-comp{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end;background:var(--surface)}
+.ch-comp textarea{flex:1;resize:none;max-height:140px;min-height:44px;line-height:1.4}
+.ch-comp .btn{height:44px;width:44px;padding:0;justify-content:center}
+.ch-empty{margin:auto;color:var(--muted);text-align:center;padding:30px;max-width:320px}
+.ch-back{display:none}
+.chat.single{grid-template-columns:1fr;height:min(72vh,580px);border:0;border-radius:0}
+.chat.single .ch-list{display:none}
+.dialog.chatdlg{width:540px;padding:0;overflow:hidden}
+@media(max-width:900px){.chat:not(.single){grid-template-columns:1fr;height:calc(100vh - 150px);min-height:400px}.chat[data-open="1"] .ch-list{display:none}.chat[data-open="0"] .ch-thread{display:none}.ch-back{display:inline-flex}}
 .impx{overflow:auto;border:1px solid var(--line);border-radius:14px;margin:4px 0 14px;max-height:220px}
 .impx table{border-collapse:collapse;font-size:12.5px;min-width:100%}
 .impx th,.impx td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
@@ -719,6 +756,7 @@ function rowToMe(r,user){return{id:r.owner_id,centerId:r.id,email:r.owner_email|
 function rowToDb(r){return{...cleanData(r.data),settings:{name:String(r.name||''),tagline:String(r.tagline||''),logo:okLogo(r.logo),color:okColor(r.color),onboarded:!!r.onboarded}}}
 let bootSeq=0;
 async function boot(){
+  chatStop();
   closeLayer();closeNav();
   if(location.hash.startsWith('#owner'))return ownerBoot();
   if(!sb)return noBackend();
@@ -754,7 +792,7 @@ async function boot(){
   if(authWelcome){authWelcome=false;toast('Почта подтверждена — добро пожаловать!')}
   if(/access_token=/.test(location.hash))history.replaceState(null,'',location.pathname+'#dashboard');
   if(!db.settings.onboarded)return wizStart();
-  shell();render();
+  shell();render();chatStart().then(()=>{chatNavBadge();if(cur()==='chat')render()});
 }
 const authErr=m=>{m=String(m||'');
   if(/invalid login/i.test(m))return 'Неверный email или пароль';
@@ -831,7 +869,7 @@ async function logout(){
 }
 function lockScreen(title,text,retry){
   document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line)">${markHTML(db?.settings||{name:'d'})}
-  <h2>${title}</h2><p>${text}</p>${retry?'':supportHTML()}<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">${retry?`<button class="btn" style="flex:1" onclick="boot()">Повторить</button>`:''}<button class="btn ink" style="flex:1" onclick="logout()">${ic(isImp()?'back':'logout',16)}${isImp()?'В админку':'Выйти'}</button></div>
+  <h2>${title}</h2><p>${text}</p>${retry?'':supportHTML()}<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">${retry?`<button class="btn" style="flex:1" onclick="boot()">Повторить</button>`:''}${me?.centerId&&mode==='app'&&!isDemo()&&!isImp()?`<button class="btn" style="flex:1" onclick="supportChat()">${ic('send',16)}Написать в поддержку</button>`:''}<button class="btn ink" style="flex:1" onclick="logout()">${ic(isImp()?'back':'logout',16)}${isImp()?'В админку':'Выйти'}</button></div>
   ${me?.email?`<div class="note">Кабинет: <b>${esc(db?.settings?.name||me.email)}</b> · ${esc(me.email)}</div>`:''}</div></div>`}
 // Password recovery link from email: ask for a new password
 sb?.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(newPasswordView,0)});
@@ -890,7 +928,7 @@ async function wizNext(){
 }
 
 // ================= App shell =================
-const ROUTES=[['dashboard','home','Обзор'],['leads','target','Заявки'],['students','cap','Студенты'],['groups','layers','Группы'],['teachers','briefcase','Учителя'],['attendance','check','Посещаемость'],['payments','wallet','Платежи'],['debtors','alert','Должники'],['settings','settings','Настройки']];
+const ROUTES=[['dashboard','home','Обзор'],['chat','send','Чат'],['leads','target','Заявки'],['students','cap','Студенты'],['groups','layers','Группы'],['teachers','briefcase','Учителя'],['attendance','check','Посещаемость'],['payments','wallet','Платежи'],['debtors','alert','Должники'],['settings','settings','Настройки']];
 function shell(){
   const s=db.settings;
   document.getElementById('root').innerHTML=`<div class="app" id="app">
@@ -913,7 +951,7 @@ async function renewDialog(){
   <p>Сейчас: тариф «${esc(p.name)}»${p.limit?`, до ${p.limit} студентов`:''} · ${daysLeft(me)<0?'закончилась':'до '+fmtDate(me.paidUntil)}</p>
   <div class="paylist" style="max-height:none">${plans().filter(x=>x.price).map(x=>`<div><span>${esc(x.name)} · ${x.limit?`до ${x.limit} студентов`:'без лимита'}</span><b>${fmt(x.price)}/мес</b></div>`).join('')}</div>
   ${payInfoHTML()||'<p style="margin-top:14px">Чтобы продлить подписку или сменить тариф, свяжитесь с поддержкой — после оплаты срок продлят.</p>'}${supportHTML()}
-  <div id="myPays"></div><div class="row" style="margin-top:16px"><button class="btn ink" onclick="closeLayer()">Понятно</button></div></div>`);
+  <div id="myPays"></div><div class="row" style="margin-top:16px">${isDemo()?'':`<button class="btn" onclick="closeLayer();chatGoSupport()">${ic('send',16)}Написать нам</button>`}<button class="btn ink" onclick="closeLayer()">Понятно</button></div></div>`);
   const{data}=await sb.from('subscription_payments').select('amount,plan,paid_until,created_at').order('created_at',{ascending:false}).limit(12);
   const el=document.getElementById('myPays');
   if(el&&data?.length)el.innerHTML=`<div class="eyebrow" style="margin-top:18px">История оплат</div><div class="paylist">${data.map(x=>`<div><span>${fmtDate(String(x.created_at).slice(0,10))} · ${esc(plans().find(p=>p.id===x.plan)?.name||x.plan)}</span><b>${fmt(x.amount)}</b></div>`).join('')}</div>`}
@@ -927,8 +965,8 @@ function render(){
   if(mode==='teacher')return teacherRender();
   if(!document.getElementById('nav'))return;
   closeNav();
-  const c=cur(),badge={debtors:db.students.filter(s=>debtOf(s)>0).length,leads:db.leads.filter(l=>l.status==='new').length};
-  document.getElementById('nav').innerHTML=`<div class="navlbl">Управление</div>`+ROUTES.map(([k,i,t],ix)=>(ix===5?`<div class="navlbl">Финансы и учёт</div>`:'')+(ix===8?`<div class="navlbl">Система</div>`:'')+`<a href="#${k}" class="${c===k?'active':''}">${ic(i)}${t}${badge[k]?`<span class="cnt">${badge[k]}</span>`:''}</a>`).join('');
+  const c=cur(),badge={chat:chUnread(),debtors:db.students.filter(s=>debtOf(s)>0).length,leads:db.leads.filter(l=>l.status==='new').length};
+  document.getElementById('nav').innerHTML=`<div class="navlbl">Управление</div>`+ROUTES.map(([k,i,t],ix)=>(ix===6?`<div class="navlbl">Финансы и учёт</div>`:'')+(ix===9?`<div class="navlbl">Система</div>`:'')+`<a href="#${k}" class="${c===k?'active':''}">${ic(i)}${t}${badge[k]?`<span class="cnt">${badge[k]}</span>`:''}</a>`).join('');
   V[c]();
 }
 window.addEventListener('hashchange',()=>{
@@ -1157,7 +1195,7 @@ async function callTg(body){
   if(error){let code='';try{code=(await error.context.json()).error}catch{}
     throw new Error({BOT_OFF:'Telegram-бот ещё не подключён владельцем платформы',CENTER_INACTIVE:'Подписка центра не активна',OLD_DAY:'Сообщать родителям можно только за сегодня и вчера',
       UNAUTHORIZED:'Сессия закончилась — войдите снова',NO_PAYMENT:'Платёж ещё не сохранился — попробуйте через пару секунд',BAD_TOKEN:'Неверный токен — скопируйте его из @BotFather целиком',
-      WEBHOOK_FAILED:'Telegram не принял настройку бота — попробуйте ещё раз',FORBIDDEN:'Нет доступа',NO_GROUP:'Группа ещё не сохранилась — попробуйте через пару секунд'}[code]||'Не получилось — проверьте интернет и попробуйте ещё раз')}
+      WEBHOOK_FAILED:'Telegram не принял настройку бота — попробуйте ещё раз',FORBIDDEN:'Нет доступа',NO_GROUP:'Группа ещё не сохранилась — попробуйте через пару секунд',NO_LINK:'Родитель ещё не подключён к Telegram — администратор может отправить ему ссылку',SAVE_FAILED:'Не удалось сохранить сообщение'}[code]||'Не получилось — проверьте интернет и попробуйте ещё раз')}
   return data}
 const tgResult=r=>[r.sent?`отправлено: ${r.sent}`:'',r.noLink?`без Telegram: ${r.noLink}`:'',r.already?`уже сообщали: ${r.already}`:''].filter(Boolean).join(' · ')||'некому отправлять';
 function copyText(t,msg){const done=()=>toast(msg);navigator.clipboard?.writeText?navigator.clipboard.writeText(t).then(done,()=>fallbackCopy(t,done)):fallbackCopy(t,done)}
@@ -1193,6 +1231,102 @@ async function tgAttendance(){
 async function tgPayment(pid,sid){
   if(!tgOn()||!TGL[sid]?.length)return;
   try{await flush();const r=await callTg({action:'payment',payment_id:pid});if(r.sent)toast('Родителю ушло сообщение в Telegram')}catch(e){toast(e.message)}}
+
+// ================= Chat =================
+// One table for every conversation: team (whole center), dm (owner ↔ one teacher), support (center ↔ Darsbox), parent (staff ↔ parents via Telegram).
+// Access is enforced by row level security; author name and role are filled in by the database.
+let CH={msgs:[],cid:null,uid:null,sub:null,open:'',draft:{},extra:new Set(),single:false};
+const chKey=m=>m.center_id+'|'+m.kind+'|'+(m.peer||'');
+const chReadKey=()=>'dbx_read_'+CH.uid;
+const chRead=()=>{try{return JSON.parse(localStorage.getItem(chReadKey())||'{}')}catch{return{}}};
+function chMarkRead(key){let top=0;for(const m of CH.msgs)if(chKey(m)===key&&m.id>top)top=m.id;const r=chRead();if(top&&(r[key]||0)<top){r[key]=top;try{localStorage.setItem(chReadKey(),JSON.stringify(r))}catch{}}}
+function chUnread(key){if(!CH.uid)return 0;const r=chRead();return CH.msgs.filter(m=>(!key||chKey(m)===key)&&m.author_id!==CH.uid&&m.id>(r[chKey(m)]||0)).length}
+const chTime=ts=>{const d=new Date(ts);return iso(d)===today()?d.toTimeString().slice(0,5):fmtDay(iso(d))};
+const chatOn=()=>!!sb&&!isDemo();
+async function chatStart(){
+  chatStop();if(!chatOn())return;
+  const{data:{session}}=await sb.auth.getSession();if(!session)return;
+  const admin=mode==='owner',cid=admin?null:mode==='teacher'?T?.center.id:me?.centerId;if(!admin&&!cid)return;
+  CH={...CH,msgs:[],cid,uid:session.user.id,open:CH.cid===cid?CH.open:''};
+  let q=sb.from('chat_messages').select('*').order('id',{ascending:false}).limit(1500);
+  q=admin?q.eq('kind','support'):q.eq('center_id',cid);
+  const{data,error}=await q;if(error)return;
+  CH.msgs=(data||[]).reverse();
+  CH.sub=sb.channel('chat-'+(cid||'support')).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:admin?'kind=eq.support':`center_id=eq.${cid}`},p=>chatIncoming(p.new)).subscribe()}
+function chatStop(){if(CH.sub){try{sb.removeChannel(CH.sub)}catch{}CH.sub=null}}
+const chatShown=()=>!!document.getElementById('chatbox');
+function chatIncoming(m){
+  if(!m?.id||CH.msgs.some(x=>x.id===m.id))return;
+  CH.msgs.push(m);if(CH.msgs.length>3000)CH.msgs.shift();
+  const key=chKey(m),here=chatShown()&&CH.open===key&&!document.hidden;
+  if(here)chMarkRead(key);else if(m.author_id!==CH.uid)toast(`${m.author_name||'Новое сообщение'}: ${m.body.slice(0,70)}`);
+  if(chatShown())chatPaint();chatNavBadge()}
+function chatNavBadge(){const a=document.querySelector('aside nav a[href="#chat"],aside nav a[href="#owner/support"]');if(!a)return;
+  let c=a.querySelector('.cnt');const n=chUnread();if(!n){c?.remove();return}if(!c){c=document.createElement('span');c.className='cnt';a.append(c)}c.textContent=n}
+function chatThreads(){
+  const cid=CH.cid,last=new Map();for(const m of CH.msgs)last.set(chKey(m),m);
+  const mk=(cidX,kind,peer,title,sub,o={})=>{const k=cidX+'|'+kind+'|'+peer;return{k,kind,title,sub,last:last.get(k),un:chUnread(k),...o}};
+  if(mode==='owner'){const ids=[...new Set(CH.msgs.map(m=>m.center_id))];
+    return[{sec:'Центры',list:ids.map(id=>{const c=OC.find(x=>x.id===id);return mk(id,'support','',c?.name||'Без названия',c?.owner_email||'',{avn:c?.name||'?'})}).sort((a,b)=>(b.last?.id||0)-(a.last?.id||0))}]}
+  const team=[mk(cid,'team','','Команда','Все учителя и администратор',{icon:'layers'})];
+  if(mode==='app'){
+    team.push(...db.teachers.filter(t=>MEMBERS[t.id]).map(t=>mk(cid,'dm',t.id,t.name,'Личный чат с учителем',{avn:t.name})));
+    team.push(mk(cid,'support','','Поддержка Darsbox','Вопросы по платформе и подписке',{icon:'sparkle'}))}
+  else team.push(mk(cid,'dm',T.teacher.id,'Администратор','Личный чат с центром',{icon:'cap'}));
+  const studs=mode==='app'?db.students:T.students,ids=new Set([...CH.extra]);
+  CH.msgs.forEach(m=>{if(m.kind==='parent')ids.add(m.peer)});
+  const parents=studs.filter(x=>ids.has(x.id)).map(x=>mk(cid,'parent',x.id,x.name,'Родители · Telegram',{avn:x.name})).sort((a,b)=>(b.last?.id||0)-(a.last?.id||0));
+  return[{sec:'',list:team},...(tgOk(SUP.tg_bot)?[{sec:'Родители',list:parents,add:true}]:[])]}
+function chatMsgsHTML(key){
+  const ms=CH.msgs.filter(m=>chKey(m)===key);let day='';
+  if(!ms.length)return `<div class="ch-empty">Сообщений пока нет — напишите первым</div>`;
+  return ms.map(m=>{const d=iso(new Date(m.created_at)),mine=m.author_id===CH.uid,sep=d!==day?`<div class="ch-day">${d===today()?'Сегодня':fmtDay(d)}</div>`:'';day=d;
+    const role={owner:'администратор',teacher:'учитель',admin:'',parent:'родитель'}[m.author_role]||'';
+    return sep+`<div class="msg ${mine?'mine':''} ${m.author_role==='parent'?'par':''}">${mine?'':`<div class="who">${esc(m.author_name||'')}${role?` · ${role}`:''}</div>`}<div class="b">${esc(m.body)}</div><div class="t">${new Date(m.created_at).toTimeString().slice(0,5)}</div></div>`}).join('')}
+function chatBoxHTML(){
+  const groups=chatThreads(),all=groups.flatMap(g=>g.list),t=all.find(x=>x.k===CH.open)||(CH.single&&CH.open?{k:CH.open,kind:'support',title:'Поддержка Darsbox',sub:'Ответим в рабочее время'}:null);
+  if(CH.open&&!t)CH.open='';
+  const item=x=>`<button class="ch-item ${x.k===CH.open?'on':''}" onclick="chatOpen('${x.k}')">${x.avn?av(x.avn):`<div class="av ic">${ic(x.icon||'send',18)}</div>`}<div class="ch-meta"><div class="ch-top"><b>${esc(x.title)}</b><span>${x.last?chTime(x.last.created_at):''}</span></div><div class="ch-sub">${x.last?esc((x.last.author_id===CH.uid?'Вы: ':'')+x.last.body.slice(0,70)):esc(x.sub)}</div></div>${x.un?`<span class="cnt">${x.un}</span>`:''}</button>`;
+  const list=`<div class="ch-list"><div class="ch-lh"><b>${mode==='owner'?'Обращения':'Чаты'}</b></div>${groups.map(g=>`${g.sec?`<div class="ch-sec" style="display:flex;justify-content:space-between;align-items:center">${g.sec}${g.add?`<button class="btn sm ghost" onclick="chatNewParent()">${ic('plus',14)}Написать</button>`:''}</div>`:''}${g.list.map(item).join('')||(g.add?'<div class="ch-sub" style="padding:4px 16px 10px;white-space:normal">Когда родитель напишет боту, чат появится здесь</div>':'')}`).join('')}
+    ${mode==='owner'&&!all.length?'<div class="ch-empty">Центры ещё не писали в поддержку</div>':''}</div>`;
+  const note=t?.kind==='parent'?'Ответ придёт родителю в Telegram от имени центра':t?.kind==='support'&&mode==='app'?'Это чат с командой Darsbox — владельцем платформы':t?.kind==='team'?'Видят все учителя центра и администратор':'';
+  const th=t?`<div class="ch-th"><button class="btn icon ghost ch-back" onclick="chatBack()" aria-label="Назад">${ic('back')}</button>${t.avn?av(t.avn):`<div class="av ic">${ic(t.icon||'send',18)}</div>`}<div style="min-width:0"><b>${esc(t.title)}</b><small>${esc(t.sub)}</small></div>${CH.single?`<button class="btn icon ghost" style="margin-left:auto" onclick="closeLayer()" aria-label="Закрыть">${ic('x')}</button>`:''}</div>
+    ${note?`<div class="ch-note">${note}</div>`:''}<div class="ch-msgs">${chatMsgsHTML(t.k)}</div>
+    <form class="ch-comp" onsubmit="chatSend(event)"><textarea id="chin" class="input" rows="1" maxlength="2000" placeholder="Сообщение…" oninput="CH.draft[CH.open]=this.value" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();this.form.requestSubmit()}">${esc(CH.draft[t.k]||'')}</textarea><button class="btn ink" aria-label="Отправить">${ic('send')}</button></form>`
+    :`<div class="ch-empty">${ic('send',28)}<p>Выберите чат слева</p></div>`;
+  return `<div class="chat ${CH.single?'single':''}" id="chatbox" data-open="${t?1:0}">${list}<div class="ch-thread">${th}</div></div>`}
+function chatPaint(){const box=document.getElementById('chatbox');if(!box)return;const f=document.activeElement?.id==='chin';
+  box.outerHTML=chatBoxHTML();const ms=document.querySelector('#chatbox .ch-msgs');if(ms)ms.scrollTop=ms.scrollHeight;if(f)document.getElementById('chin')?.focus()}
+function chatOpen(k){CH.open=k;chMarkRead(k);chatPaint();chatNavBadge();if(matchMedia('(min-width:901px)').matches)document.getElementById('chin')?.focus()}
+function chatBack(){CH.open='';chatPaint()}
+function chatView(){
+  CH.single=false;
+  if(!chatOn())return emptyState('Чат в демо недоступен','Зарегистрируйте свой центр — и общайтесь с учителями, родителями и поддержкой прямо здесь');
+  setTimeout(()=>{const ms=document.querySelector('#chatbox .ch-msgs');if(ms)ms.scrollTop=ms.scrollHeight;if(CH.open)chMarkRead(CH.open),chatNavBadge()},0);
+  return chatBoxHTML()}
+async function chatSend(e){
+  e.preventDefault();const ta=document.getElementById('chin'),body=ta.value.trim(),key=CH.open;if(!body||!key)return;
+  const[cid,kind,peer]=key.split('|'),btn=e.target.querySelector('button');btn.disabled=true;ta.value='';CH.draft[key]='';
+  try{
+    if(kind==='parent'){const r=await callTg({action:'parent_reply',student_id:peer,text:body});chatIncoming(r.message);if(!r.sent)toast('Сохранено, но Telegram не доставил сообщение')}
+    else{const{data,error}=await sb.from('chat_messages').insert({center_id:cid,kind,peer,body}).select().single();
+      if(error)throw new Error(/RATE_LIMIT/.test(error.message)?'Слишком много сообщений — подождите минуту':error.code==='42501'||/row-level/.test(error.message)?'Нет доступа — возможно, подписка центра не активна':'Не отправлено — проверьте интернет');
+      chatIncoming(data)}
+    chMarkRead(key);chatNavBadge();
+  }catch(ex){const t=document.getElementById('chin');if(t&&!t.value){t.value=body;CH.draft[key]=body}toast(ex.message)}
+  finally{btn.disabled=false;if(matchMedia('(min-width:901px)').matches)document.getElementById('chin')?.focus()}}
+function chatNewParent(){
+  const studs=mode==='app'?db.students.filter(x=>TGL[x.id]?.length):T.students;
+  if(!studs.length)return toast(mode==='app'?'Пока ни один родитель не подключён к Telegram — отправьте ссылки в разделе «Студенты»':'В ваших группах пока нет студентов');
+  drawer('Написать родителю',mode==='app'?'В списке — студенты, чьи родители подключены к Telegram':'Если родитель ещё не подключён к Telegram, администратор центра может отправить ему ссылку',
+    [{k:'sid',l:'Студент',type:'select',opts:studs.map(x=>[x.id,x.name])}],d=>{CH.extra.add(d.sid);CH.open=CH.cid+'|parent|'+d.sid;return 'Чат открыт'})}
+async function chatGoSupport(){if(!CH.cid)return;CH.open=CH.cid+'|support|';location.hash='chat';render()}
+async function supportChat(){
+  if(!CH.sub)await chatStart();if(!CH.cid)return toast('Нет связи с сервером');
+  CH.single=true;CH.open=CH.cid+'|support|';chMarkRead(CH.open);
+  openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="dialog chatdlg" role="dialog">${chatBoxHTML()}</div>`);
+  const ms=document.querySelector('#chatbox .ch-msgs');if(ms)ms.scrollTop=ms.scrollHeight;document.getElementById('chin')?.focus()}
+V.chat=()=>$v(`${head('Чат','Команда, родители и поддержка — в одном месте')}${chatView()}`);
 
 // ================= Groups =================
 V.groups=()=>{
@@ -1414,19 +1548,19 @@ function importData(f){f&&f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.
 
 // ================= Teacher app =================
 let T=null;
-const TROUTES=[['lesson','check','Отметить урок'],['mygroups','layers','Мои группы']];
+const TROUTES=[['lesson','check','Отметить урок'],['mygroups','layers','Мои группы'],['chat','send','Чат']];
 const tcur=()=>{const h=location.hash.slice(1);return TROUTES.some(r=>r[0]===h)?h:'lesson'};
 async function teacherBoot(tc,session){
   const cd=cleanData({groups:tc.groups,students:tc.students});
   T={center:{...tc.center,logo:okLogo(tc.center.logo),color:okColor(tc.center.color),name:String(tc.center.name||''),tagline:String(tc.center.tagline||'')},
-     teacher:{name:String(tc.teacher.name||''),subject:String(tc.teacher.subject||''),login:String(tc.teacher.login||'')},groups:cd.groups,students:cd.students};
+     teacher:{id:String(tc.teacher.id||''),name:String(tc.teacher.name||''),subject:String(tc.teacher.subject||''),login:String(tc.teacher.login||'')},groups:cd.groups,students:cd.students};
   mode='teacher';db=null;me={id:session.user.id,email:session.user.email,name:T.teacher.name||'Учитель',teacher:true};
   applyBrand(T.center);
   if(T.center.status!=='active'||String(T.center.paid_until)<today())
     return lockScreen('Кабинет центра недоступен',`Доступ к «${esc(T.center.name)}» сейчас закрыт. Обратитесь к администратору центра.`);
   ATT={};LES={};try{await Promise.all([loadAtt(T.center.id),loadSupport()])}catch{return lockScreen('Нет связи с сервером','Не удалось загрузить посещаемость. Проверьте интернет.',true)}
   if(!TROUTES.some(r=>'#'+r[0]===location.hash))history.replaceState(null,'','#lesson');
-  teacherShell();teacherRender();
+  teacherShell();teacherRender();chatStart().then(()=>{chatNavBadge();if(tcur()==='chat')teacherRender()});
 }
 function teacherShell(){
   const s=T.center;
@@ -1441,9 +1575,10 @@ function teacherMenu(){openLayer(`<div class="scrim clear" onclick="closeLayer()
   <button onclick="closeLayer();changePassword()">${ic('settings',16)}Сменить пароль</button><button onclick="logout()">${ic('logout',16)}Выйти</button></div>`)}
 function teacherRender(){
   if(!document.getElementById('tnav'))return;closeNav();const c=tcur();
-  document.getElementById('tnav').innerHTML='<div class="navlbl">Учитель</div>'+TROUTES.map(([k,i,t])=>`<a href="#${k}" class="${c===k?'active':''}">${ic(i)}${t}</a>`).join('');
+  document.getElementById('tnav').innerHTML='<div class="navlbl">Учитель</div>'+TROUTES.map(([k,i,t])=>{const n=k==='chat'?chUnread():0;return `<a href="#${k}" class="${c===k?'active':''}">${ic(i)}${t}${n?`<span class="cnt">${n}</span>`:''}</a>`}).join('');
   TV[c]()}
 const TV={};
+TV.chat=()=>$v(`${head('Чат','Коллеги, администратор и родители ваших учеников')}${chatView()}`);
 TV.lesson=()=>{
   const now=new Date(),h=now.getHours(),greet=h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
   const todayG=T.groups.filter(g=>hasDay(g,WD[now.getDay()])).sort((a,b)=>a.time.localeCompare(b.time));
@@ -1462,13 +1597,14 @@ TV.mygroups=()=>{
   :emptyState('Пока нет групп','Администратор центра ещё не назначил вам группы')}`)};
 
 // ================= Platform owner (super-admin) =================
-const OROUTES=[['dashboard','home','Обзор'],['centers','layers','Центры'],['plans','wallet','Тарифы'],['settings','settings','Настройки']];
+const OROUTES=[['dashboard','home','Обзор'],['support','send','Поддержка'],['centers','layers','Центры'],['plans','wallet','Тарифы'],['settings','settings','Настройки']];
 const ocur=()=>{const r=location.hash.split('/')[1];return OROUTES.some(x=>x[0]===r)?r:'dashboard'};
 let OC=[],ownerUser=null;
 let OP=[];
 async function loadCenters(){const[c,p]=await Promise.all([sb.from('centers').select('*'),sb.from('subscription_payments').select('*').order('created_at',{ascending:false}).limit(1000)]);
   if(c.error)throw c.error;OC=c.data||[];OP=p.data||[]}
 async function ownerBoot(){
+  chatStop();
   await flush();
   mode='owner';me=null;db=null;sessionStorage.removeItem(IMP);applyBrand(null);document.title='Darsbox Admin';
   if(!sb)return noBackend();
@@ -1482,7 +1618,7 @@ async function ownerBoot(){
   if(!isAdmin){const{data:has}=await sb.rpc('platform_has_owner');if(seq!==bootSeq)return;return ownerAuth(has?'denied':'claim')}
   try{await Promise.all([loadCenters(),loadPlans(),loadSupport()])}catch{return ownerAuth('error')}
   if(seq!==bootSeq)return;
-  ownerShell();ownerRender();
+  ownerShell();ownerRender();chatStart().then(()=>{chatNavBadge();if(ocur()==='support')ownerRender()});
 }
 function ownerTgForm(){
   drawer('Telegram-бот',`<ol style="margin:0;padding-left:18px;line-height:1.6"><li>Откройте в Telegram <a href="https://t.me/BotFather" target="_blank" rel="noopener"><b>@BotFather</b></a> и отправьте <b>/newbot</b>.</li><li>Название — например «Darsbox xabarlar», username — латиницей, в конце <b>bot</b>.</li><li>BotFather пришлёт токен вида <code>123456:ABC…</code> — вставьте его ниже.</li></ol>`,
@@ -1533,7 +1669,7 @@ function ownerShell(){
 function ownerRender(){
   if(!document.getElementById('onav'))return;
   closeNav();const c=ocur();const cs=centers();
-  const badge={centers:cs.filter(x=>x.a.status!=='blocked'&&daysLeft(x.a)>=0&&daysLeft(x.a)<=7&&!unlimited(x.a)).length};
+  const badge={support:chUnread(),centers:cs.filter(x=>x.a.status!=='blocked'&&daysLeft(x.a)>=0&&daysLeft(x.a)<=7&&!unlimited(x.a)).length};
   document.getElementById('onav').innerHTML=`<div class="navlbl">Платформа</div>`+OROUTES.map(([k,i,t])=>`<a href="#owner/${k}" class="${c===k?'active':''}">${ic(i)}${t}${badge[k]?`<span class="cnt" title="Скоро заканчивается подписка">${badge[k]}</span>`:''}</a>`).join('');
   OV[c]();
 }
@@ -1544,6 +1680,7 @@ function cStatus(a){return a.status==='blocked'?['Заблокирован','c-c
 const isPaying=a=>a.status!=='blocked'&&daysLeft(a)>=0&&a.plan!=='trial'&&a.id!=='demo';
 function untilText(a){if(unlimited(a))return'Бессрочно';const d=daysLeft(a);return d<0?`истёк ${-d} ${pl(-d,['день','дня','дней'])} назад`:d===0?'сегодня последний день':`ещё ${d} ${pl(d,['день','дня','дней'])}`}
 const OV={};
+OV.support=()=>$v(`${head('Поддержка','Сообщения от учебных центров')}${chatView()}`);
 
 OV.dashboard=()=>{
   const cs=centers(),now=new Date();

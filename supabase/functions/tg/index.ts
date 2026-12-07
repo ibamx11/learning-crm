@@ -2,8 +2,8 @@
 // Two kinds of callers:
 //  1. Telegram itself (webhook) — checked by the secret token header set at setWebhook time.
 //  2. Signed-in users of the app — checked by their JWT; they can only notify their own center.
-// Message text is always built here from the center's own data, never taken from the request,
-// so the bot cannot be used to send arbitrary text.
+// Notification text is built here from the center's own data, never taken from the request.
+// The only free text is a staff reply to a parent, and it only reaches parents linked to a student of that center.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const ALLOWED_ORIGINS = ["https://darsbox.vercel.app", "https://ustoz-tau.vercel.app", "http://localhost:5173"];
@@ -99,18 +99,56 @@ async function onUpdate(token: string, u: any) {
     const st = (c?.data?.students ?? []).find((s: any) => s?.id === code.student_id);
     if (!c || !st) return send(token, chatId, "Havola eskirgan. Markazdan yangisini so'rang.\nСсылка устарела — попросите в центре новую.");
     const name = [m.from?.first_name, m.from?.last_name].filter(Boolean).join(" ").slice(0, 120);
-    await admin.from("tg_links").upsert({ center_id: code.center_id, student_id: code.student_id, chat_id: chatId, name },
+    await admin.from("tg_links").upsert({ center_id: code.center_id, student_id: code.student_id, chat_id: chatId, name, last_at: new Date().toISOString() },
       { onConflict: "center_id,student_id,chat_id" });
     return send(token, chatId,
       `✅ <b>${esc(c.name)}</b>\n${esc(st.name)} haqidagi xabarlarga ulandingiz.\n` +
       `Вы подключены к сообщениям о ${esc(st.name)}.\n\nDarsga kelmasa, to'lov qabul qilinsa yoki to'lov vaqti kelsa — shu yerga yozamiz.\n` +
-      `Сюда придут: пропуски, оплаты и напоминания об оплате.\n\n/stop — o'chirish / отключить`);
+      `Сюда придут: пропуски, оплаты и напоминания об оплате.\n\n` +
+      `Savolingiz bo'lsa — shu yerga yozing, markaz javob beradi.\nЕсть вопрос — напишите сюда, центр ответит.\n\n/stop — o'chirish / отключить`);
   }
   if (/^\/stop(?:@\w+)?$/i.test(text)) {
     await admin.from("tg_links").delete().eq("chat_id", chatId);
     return send(token, chatId, "Xabarlar o'chirildi. / Уведомления отключены.");
   }
-  return send(token, chatId, help);
+  if (text.startsWith("/")) return send(token, chatId, help);
+
+  // A plain message from a parent goes to the center's chat about the child they linked to last
+  const { data: link } = await admin.from("tg_links").select("center_id, student_id, name")
+    .eq("chat_id", chatId).order("last_at", { ascending: false }).limit(1).maybeSingle();
+  if (!link) return send(token, chatId, help);
+  const { data: c } = await admin.from("centers").select("name, status, paid_until").eq("id", link.center_id).maybeSingle();
+  if (!c || c.status !== "active" || c.paid_until < tashkentDay())
+    return send(token, chatId, "Hozir markaz xabarlarni qabul qilmayapti.\nСейчас центр не принимает сообщения.");
+  const { data: last } = await admin.from("chat_messages").select("created_at, author_role")
+    .eq("center_id", link.center_id).eq("kind", "parent").eq("peer", link.student_id).order("id", { ascending: false }).limit(1).maybeSingle();
+  const { count } = await admin.from("chat_messages").select("id", { count: "exact", head: true })
+    .eq("center_id", link.center_id).eq("kind", "parent").eq("peer", link.student_id).eq("author_role", "parent")
+    .gte("created_at", new Date(Date.now() - 60e3).toISOString());
+  if ((count ?? 0) >= 20) return;
+  const name = ([m.from?.first_name, m.from?.last_name].filter(Boolean).join(" ") || link.name || "Ota-ona").slice(0, 120);
+  const { error } = await admin.from("chat_messages").insert({
+    center_id: link.center_id, kind: "parent", peer: link.student_id, author_role: "parent", author_name: name, body: text.slice(0, 2000),
+  });
+  if (error) return send(token, chatId, "Xabar yuborilmadi, keyinroq urinib ko'ring.\nНе удалось отправить — попробуйте позже.");
+  const quiet = !last || last.author_role !== "parent" || Date.now() - new Date(last.created_at).getTime() > 30 * 60e3;
+  if (quiet) await send(token, chatId, `✉️ <b>${esc(c.name)}</b>: xabaringiz yetkazildi. / сообщение передано.`);
+}
+
+// Who is calling and may they write to this parent thread
+async function staffFor(userId: string, isAdmin: boolean, centerId?: string) {
+  const cols = "id, name, owner_id, owner_name, status, paid_until, data";
+  let center: any = null, teacherId: string | null = null;
+  if (isAdmin && centerId) ({ data: center } = await admin.from("centers").select(cols).eq("id", centerId).maybeSingle());
+  if (!center) ({ data: center } = await admin.from("centers").select(cols).eq("owner_id", userId).maybeSingle());
+  if (!center) {
+    const { data: mem } = await admin.from("center_members").select("center_id, teacher_id").eq("user_id", userId).maybeSingle();
+    if (mem) {
+      ({ data: center } = await admin.from("centers").select(cols).eq("id", mem.center_id).maybeSingle());
+      teacherId = mem.teacher_id;
+    }
+  }
+  return { center, teacherId };
 }
 
 // ---------------- requests from the app ----------------
@@ -167,17 +205,7 @@ Deno.serve(async (req) => {
   if (!sec.tg_token) return out({ error: "BOT_OFF" }, 409);
 
   // Which center: the platform owner may name one; everyone else gets their own (as owner or teacher)
-  let center: any = null, teacherId: string | null = null;
-  const cols = "id, name, owner_id, status, paid_until, data";
-  if (isAdmin && body.center_id) ({ data: center } = await admin.from("centers").select(cols).eq("id", String(body.center_id)).maybeSingle());
-  if (!center) ({ data: center } = await admin.from("centers").select(cols).eq("owner_id", user.id).maybeSingle());
-  if (!center) {
-    const { data: mem } = await admin.from("center_members").select("center_id, teacher_id").eq("user_id", user.id).maybeSingle();
-    if (mem) {
-      ({ data: center } = await admin.from("centers").select(cols).eq("id", mem.center_id).maybeSingle());
-      teacherId = mem.teacher_id;
-    }
-  }
+  const { center, teacherId } = await staffFor(user.id, isAdmin, body.center_id ? String(body.center_id) : undefined);
   if (!center) return out({ error: "NO_CENTER" }, 403);
   const active = center.status === "active" && center.paid_until >= tashkentDay();
   if (!active && !isAdmin) return out({ error: "CENTER_INACTIVE" }, 403);
@@ -188,6 +216,30 @@ Deno.serve(async (req) => {
   const payments: any[] = Array.isArray(d.payments) ? d.payments : [];
   const gOf = (id: string) => groups.find((g) => g?.id === id);
   const cn = esc(center.name || "O'quv markaz");
+
+  // Staff answers a parent: saved to the chat and sent to every Telegram chat linked to that student
+  if (action === "parent_reply") {
+    if (center.owner_id !== user.id && teacherId === null) return out({ error: "FORBIDDEN" }, 403);
+    if (!active) return out({ error: "CENTER_INACTIVE" }, 403);
+    const sid = String(body.student_id ?? ""), text = String(body.text ?? "").trim();
+    if (!ID.test(sid) || !text || text.length > 2000) return out({ error: "BAD_INPUT" }, 400);
+    const s = students.find((x) => x?.id === sid);
+    if (!s) return out({ error: "NO_STUDENT" }, 404);
+    if (teacherId !== null && gOf(s.groupId)?.teacherId !== teacherId) return out({ error: "FORBIDDEN" }, 403);
+    const { data: links } = await admin.from("tg_links").select("chat_id").eq("center_id", center.id).eq("student_id", sid);
+    if (!links?.length) return out({ error: "NO_LINK" }, 409);
+    const author = teacherId === null
+      ? (String(center.owner_name || "").trim() || "Administrator")
+      : String((Array.isArray(d.teachers) ? d.teachers : []).find((t: any) => t?.id === teacherId)?.name || "O'qituvchi");
+    const role = teacherId === null ? "owner" : "teacher";
+    const { data: msg, error } = await admin.from("chat_messages").insert({
+      center_id: center.id, kind: "parent", peer: sid, author_id: user.id, author_role: role, author_name: author.slice(0, 120), body: text,
+    }).select("*").single();
+    if (error) return out({ error: "SAVE_FAILED" }, 500);
+    let sent = 0;
+    for (const l of links) { if (await send(sec.tg_token, l.chat_id, `💬 <b>${cn}</b> · ${esc(author)}\n${esc(text)}`)) sent++; }
+    return out({ sent, message: msg });
+  }
 
   if (action === "attendance") {
     const groupId = String(body.group_id ?? ""), day = String(body.day ?? "");
