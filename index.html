@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141519">
-<title>Ustoz — CRM для учебных центров</title>
+<title>Darsbox — CRM для учебных центров</title>
 <meta name="description" content="CRM для учебных центров и курсов в Узбекистане: студенты, группы, оплаты Click/Payme/Uzum, посещаемость, должники и заявки — под вашим логотипом и цветами.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Ustoz — CRM для учебных центров">
+<meta property="og:title" content="Darsbox — CRM для учебных центров">
 <meta property="og:description" content="Студенты, группы, оплаты, посещаемость и заявки — в одном месте, под вашим брендом.">
 <meta property="og:image" content="/icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Ustoz">
+<meta name="apple-mobile-web-app-title" content="Darsbox">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon.svg">
 <link id="favicon" rel="icon" href="/icon.svg">
@@ -549,13 +549,13 @@ const IMP='ustoz_impersonate'; // sessionStorage: id of the center the platform 
 let PLANS=[{id:'trial',name:'Пробный',price:0,limit:30,days:14},{id:'start',name:'Старт',price:199000,limit:100,days:30},{id:'pro',name:'Про',price:399000,limit:0,days:30}];
 const plans=()=>PLANS;
 async function loadPlans(){const{data}=await sb.from('plans').select('*').order('sort');if(data?.length)PLANS=data.map(p=>({id:p.id,name:p.name,price:p.price,limit:p.student_limit,days:p.days}))}
-let SUP={support_name:'Поддержка Ustoz',support_phone:'',support_telegram:'',payment_info:''};
+let SUP={support_name:'Поддержка Darsbox',support_phone:'',support_telegram:'',payment_info:''};
 async function loadSupport(){const{data}=await sb.from('platform_settings').select('*').maybeSingle();if(data)SUP=data}
 const tgOk=t=>/^[A-Za-z0-9_]{3,40}$/.test(t||'');
 function supportHTML(){
   const ph=String(SUP.support_phone||'').trim(),tg=tgOk(SUP.support_telegram)?SUP.support_telegram:'';
   if(!ph&&!tg)return '';
-  return `<div class="support"><b>${esc(SUP.support_name||'Поддержка Ustoz')}</b><div class="links">${tg?`<a class="btn sm" href="https://t.me/${tg}" target="_blank" rel="noopener">${ic('send',14)}@${esc(tg)}</a>`:''}${ph?`<a class="btn sm" href="tel:${esc(ph.replace(/[^\d+]/g,''))}">${ic('phone',14)}${esc(ph)}</a>`:''}</div></div>`}
+  return `<div class="support"><b>${esc(SUP.support_name||'Поддержка Darsbox')}</b><div class="links">${tg?`<a class="btn sm" href="https://t.me/${tg}" target="_blank" rel="noopener">${ic('send',14)}@${esc(tg)}</a>`:''}${ph?`<a class="btn sm" href="tel:${esc(ph.replace(/[^\d+]/g,''))}">${ic('phone',14)}${esc(ph)}</a>`:''}</div></div>`}
 const payInfoHTML=()=>SUP.payment_info?`<div class="note" style="white-space:pre-line;text-align:left;margin:14px 0 0">${esc(SUP.payment_info)}</div>`:'';
 const planOf=a=>plans().find(p=>p.id===a?.plan)||plans()[0];
 const addDays=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return iso(x)};
@@ -636,12 +636,12 @@ function applyBrand(s){
   const c=/^#[0-9a-f]{6}$/i.test(s?.color||'')?s.color:BRAND[0];
   const r=document.documentElement.style;
   r.setProperty('--lime',c);r.setProperty('--lime-d',darken(c,.12));r.setProperty('--on-lime',onColor(c));
-  document.title=s?.name?`${s.name} — CRM`:'Ustoz — CRM для учебных центров';
-  const letter=esc((s?.name||'U').trim()[0]||'U');
+  document.title=s?.name?`${s.name} — CRM`:'Darsbox — CRM для учебных центров';
+  const letter=esc((s?.name||'D').trim()[0]||'D');
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${c}"/><text x="32" y="44" font-family="Georgia,serif" font-style="italic" font-size="38" text-anchor="middle" fill="${onColor(c)}">${letter}</text></svg>`;
   document.getElementById('favicon').href=okLogo(s?.logo)||'data:image/svg+xml,'+encodeURIComponent(svg);
 }
-const markHTML=(s,cls='')=>okLogo(s?.logo)?`<div class="mark img ${cls}"><img src="${esc(okLogo(s.logo))}" alt=""></div>`:`<div class="mark ${cls}">${esc(((s?.name||'U').trim()[0]||'U').toLowerCase())}</div>`;
+const markHTML=(s,cls='')=>okLogo(s?.logo)?`<div class="mark img ${cls}"><img src="${esc(okLogo(s.logo))}" alt=""></div>`:`<div class="mark ${cls}">${esc(((s?.name||'D').trim()[0]||'D').toLowerCase())}</div>`;
 function readLogo(file){return new Promise((res,rej)=>{
   if(!file||!/^image\//.test(file.type))return rej('Нужен файл изображения (PNG, JPG, SVG)');
   if(file.size>5e6)return rej('Файл больше 5 МБ');
@@ -713,8 +713,8 @@ function confirmDel(arr,id){
 // ================= Boot / auth =================
 const isImp=()=>!!sessionStorage.getItem(IMP);
 const isDemo=()=>me?.id==='demo';
-const loading=t=>{document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line);text-align:center">${markHTML({name:'u'})}<p style="margin-top:14px">${t||'Загружаем кабинет…'}</p></div></div>`};
-const noBackend=()=>{document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line)">${markHTML({name:'u'})}<h2>Нет связи с сервером</h2><p>Не удалось загрузить Ustoz. Проверьте интернет и обновите страницу.</p><button class="btn ink block" onclick="location.reload()">Обновить</button></div></div>`};
+const loading=t=>{document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line);text-align:center">${markHTML({name:'d'})}<p style="margin-top:14px">${t||'Загружаем кабинет…'}</p></div></div>`};
+const noBackend=()=>{document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line)">${markHTML({name:'d'})}<h2>Нет связи с сервером</h2><p>Не удалось загрузить Darsbox. Проверьте интернет и обновите страницу.</p><button class="btn ink block" onclick="location.reload()">Обновить</button></div></div>`};
 function rowToMe(r,user){return{id:r.owner_id,centerId:r.id,email:r.owner_email||user?.email||'',name:r.owner_name||user?.user_metadata?.name||'Администратор',plan:r.plan,paidUntil:r.paid_until,status:r.status,updatedAt:r.updated_at}}
 function rowToDb(r){return{...cleanData(r.data),settings:{name:String(r.name||''),tagline:String(r.tagline||''),logo:okLogo(r.logo),color:okColor(r.color),onboarded:!!r.onboarded}}}
 let bootSeq=0;
@@ -758,7 +758,7 @@ async function boot(){
 }
 const authErr=m=>{m=String(m||'');
   if(/invalid login/i.test(m))return 'Неверный email или пароль';
-  if(/not confirmed/i.test(m))return 'Email ещё не подтверждён — откройте письмо от Ustoz и нажмите ссылку';
+  if(/not confirmed/i.test(m))return 'Email ещё не подтверждён — откройте письмо от Darsbox и нажмите ссылку';
   if(/already registered|already exists/i.test(m))return 'Такой email уже зарегистрирован — войдите';
   if(/rate limit|too many/i.test(m))return 'Слишком много попыток. Подождите минуту и попробуйте снова';
   if(/password/i.test(m)&&/least|short|weak/i.test(m))return 'Пароль слишком простой — минимум 6 символов';
@@ -770,7 +770,7 @@ function authView(mode,notice){
   authMode=mode;
   document.getElementById('root').innerHTML=`<div class="auth">
   <div class="art"><div class="blob" style="width:420px;height:420px;background:var(--lime);opacity:.18;left:-120px;bottom:-160px"></div><div class="blob" style="width:300px;height:300px;background:#7C6CF2;opacity:.35;right:-80px;top:-60px"></div>
-    <div class="logo-row">${markHTML({name:'u'})}Ustoz</div>
+    <div class="logo-row">${markHTML({name:'d'})}Darsbox</div>
     <div class="floaty" style="top:22%;right:10%">${av('Азиз Каримов')}<div><b>+450 000 сум</b><span>Оплата через Click</span></div></div>
     <div class="floaty" style="top:40%;right:28%;animation-delay:-3s"><div class="mark" style="width:34px;height:34px;font-size:18px">✓</div><div><b>12 из 12</b><span>пришли на урок</span></div></div>
     <h1>Учебный центр <em>под вашим</em> брендом.</h1>
@@ -830,14 +830,14 @@ async function logout(){
   me=null;db=null;await sb?.auth.signOut();history.replaceState(null,'','#');boot();
 }
 function lockScreen(title,text,retry){
-  document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line)">${markHTML(db?.settings||{name:'u'})}
+  document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line)">${markHTML(db?.settings||{name:'d'})}
   <h2>${title}</h2><p>${text}</p>${retry?'':supportHTML()}<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">${retry?`<button class="btn" style="flex:1" onclick="boot()">Повторить</button>`:''}<button class="btn ink" style="flex:1" onclick="logout()">${ic(isImp()?'back':'logout',16)}${isImp()?'В админку':'Выйти'}</button></div>
   ${me?.email?`<div class="note">Кабинет: <b>${esc(db?.settings?.name||me.email)}</b> · ${esc(me.email)}</div>`:''}</div></div>`}
 // Password recovery link from email: ask for a new password
 sb?.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(newPasswordView,0)});
 function newPasswordView(){
-  document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line)">${markHTML({name:'u'})}
-  <h2>Новый пароль</h2><p>Придумайте новый пароль для входа в Ustoz.</p>
+  document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line)">${markHTML({name:'d'})}
+  <h2>Новый пароль</h2><p>Придумайте новый пароль для входа в Darsbox.</p>
   <form id="npf" novalidate><div class="field"><label class="l">Новый пароль</label><input class="input" type="password" name="p1" autocomplete="new-password" placeholder="Минимум 6 символов"></div>
   <div id="nperr" style="color:var(--coral);font-weight:600;font-size:13px;min-height:18px;margin-bottom:8px"></div><button class="btn ink block">Сохранить</button></form></div></div>`;
   const f=document.getElementById('npf');f.onsubmit=async e=>{e.preventDefault();const err=t=>document.getElementById('nperr').textContent=t;
@@ -849,7 +849,7 @@ function newPasswordView(){
 let wiz;
 function wizStart(){wiz={step:1,name:db.settings.name||'',tagline:db.settings.tagline||'',logo:db.settings.logo||'',color:db.settings.color||BRAND[0],start:'demo'};wizRender()}
 function wizRender(){
-  applyBrand({...wiz,name:wiz.name||'U'});
+  applyBrand({...wiz,name:wiz.name||'D'});
   const S=wiz.step,titles=['','Как называется ваш центр?','Добавьте логотип','Выберите цвет бренда','С чего начнём?'];
   const leads=['','Название увидят ваши сотрудники, студенты — на квитанциях и в напоминаниях.','Квадратный PNG или SVG смотрится лучше всего. Можно пропустить — сделаем знак из первой буквы.','Этот цвет будет на кнопках, в меню и на графиках. Изменить можно в любой момент.','Демо-данные помогут быстро разобраться. Их можно очистить в настройках.'];
   let body='';
@@ -863,7 +863,7 @@ function wizRender(){
   if(S===4)body=`<div class="pick"><button class="${wiz.start==='demo'?'on':''}" onclick="wiz.start='demo';wizRender()">${ic('sparkle',22)}<b>С демо-данными</b><span>16 студентов, 4 группы, оплаты за полгода</span></button>
     <button class="${wiz.start==='empty'?'on':''}" onclick="wiz.start='empty';wizRender()">${ic('file',22)}<b>С чистого листа</b><span>Добавлю своих учителей, группы и студентов</span></button></div>`;
   document.getElementById('root').innerHTML=`<div class="wiz"><div class="left">
-    <div style="display:flex;align-items:center;justify-content:space-between"><div class="logo-row" style="display:flex;align-items:center;gap:10px;font-weight:800">${markHTML({name:'u'})}Ustoz</div><button class="btn sm ghost" onclick="logout()">${ic('logout',15)}Выйти</button></div>
+    <div style="display:flex;align-items:center;justify-content:space-between"><div class="logo-row" style="display:flex;align-items:center;gap:10px;font-weight:800">${markHTML({name:'d'})}Darsbox</div><button class="btn sm ghost" onclick="logout()">${ic('logout',15)}Выйти</button></div>
     <div class="steps">${[1,2,3,4].map(i=>`<i class="${i<=S?'on':''}"></i>`).join('')}</div>
     <div class="step-n">Шаг ${S} из 4</div><h2>${titles[S]}</h2><div class="lead">${leads[S]}</div>
     <div class="body">${body}</div>
@@ -871,7 +871,7 @@ function wizRender(){
     <button class="btn ink" style="min-width:160px" onclick="wizNext()">${S===4?'Открыть кабинет':'Далее'} ${ic('arrow',16)}</button></div></div>
     <div class="right"><div class="blob" style="width:380px;height:380px;background:var(--lime);opacity:.25;right:-100px;bottom:-120px"></div><div class="mock" id="mock"></div></div></div>`;
   wizMock();
-  if(S===1){const n=document.getElementById('w_name'),t=document.getElementById('w_tag');n.oninput=()=>{wiz.name=n.value;applyBrand({...wiz,name:wiz.name||'U'});wizMock()};t.oninput=()=>{wiz.tagline=t.value;wizMock()};n.onkeydown=t.onkeydown=e=>{if(e.key==='Enter')wizNext()};if(matchMedia('(min-width:901px)').matches)n.focus()}
+  if(S===1){const n=document.getElementById('w_name'),t=document.getElementById('w_tag');n.oninput=()=>{wiz.name=n.value;applyBrand({...wiz,name:wiz.name||'D'});wizMock()};t.oninput=()=>{wiz.tagline=t.value;wizMock()};n.onkeydown=t.onkeydown=e=>{if(e.key==='Enter')wizNext()};if(matchMedia('(min-width:901px)').matches)n.focus()}
   if(S===2){const d=document.getElementById('w_drop'),f=document.getElementById('w_file');
     const take=file=>readLogo(file).then(u=>{wiz.logo=u;wizRender()},m=>document.getElementById('w_err').textContent=m);
     f.onchange=()=>take(f.files[0]);d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');d.ondrop=e=>{e.preventDefault();d.classList.remove('over');take(e.dataTransfer.files[0])}}
@@ -895,7 +895,7 @@ function shell(){
   const s=db.settings;
   document.getElementById('root').innerHTML=`<div class="app" id="app">
   <div class="navscrim" onclick="closeNav()"></div>
-  <aside><div class="brand">${markHTML(s)}<div class="t"><b>${esc(s.name)}</b><small>${esc(s.tagline||'на платформе Ustoz')}</small></div><button class="btn icon ghost side-close" onclick="closeNav()" aria-label="Закрыть меню">${ic('x')}</button></div>
+  <aside><div class="brand">${markHTML(s)}<div class="t"><b>${esc(s.name)}</b><small>${esc(s.tagline||'на платформе Darsbox')}</small></div><button class="btn icon ghost side-close" onclick="closeNav()" aria-label="Закрыть меню">${ic('x')}</button></div>
     <nav id="nav"></nav>
     <div class="side-card">${(()=>{const p=planOf(me),dl=daysLeft(me);return `<b>Тариф «${esc(p.name)}»</b><p>${unlimited(me)?'Без ограничений по сроку':dl===0?'Заканчивается сегодня':dl<0?'Подписка закончилась':`Осталось ${dl} ${pl(dl,['день','дня','дней'])} · до ${fmtDate(me.paidUntil)}`}</p>${isDemo()||unlimited(me)?'':'<button class="renew" onclick="renewDialog()">Продлить подписку</button>'}`})()}<p>Быстрый поиск — <kbd>Ctrl K</kbd></p></div></aside>
   <main>${isDemo()?`<div class="imp">${ic('sparkle',16)}<span>Демо-режим: изменения не сохраняются</span><button class="btn sm" onclick="authMode='signup';logout()">Создать свой центр</button></div>`:''}${isImp()?`<div class="imp">${ic('settings',16)}<span>Режим владельца: вы в кабинете «${esc(s.name||me.email)}»</span><button class="btn sm" onclick="logout()">${ic('back',14)}В админку</button></div>`:''}<div class="top">
@@ -1238,7 +1238,7 @@ async function callTeacherFn(body){
       CENTER_INACTIVE:'Подписка центра не активна',ALREADY_HAS_LOGIN:'У этого учителя уже есть вход',TEACHER_NOT_FOUND:'Учитель ещё не сохранён на сервере — попробуйте через пару секунд',UNAUTHORIZED:'Сессия закончилась — войдите снова'}[code]||'Не получилось — попробуйте ещё раз')}
   return data}
 function showCreds(name,login,pass){
-  const txt=`Ustoz — вход для учителя ${name}\nСайт: ${location.origin}\nЛогин: ${login}\nПароль: ${pass}`;
+  const txt=`Darsbox — вход для учителя ${name}\nСайт: ${location.origin}\nЛогин: ${login}\nПароль: ${pass}`;
   window._copyCreds=()=>{const done=()=>toast('Скопировано — отправьте учителю');navigator.clipboard?.writeText?navigator.clipboard.writeText(txt).then(done,()=>fallbackCopy(txt,done)):fallbackCopy(txt,done)};
   openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="dialog" role="dialog"><h2>Вход для учителя</h2><p>Передайте эти данные <b>${esc(name)}</b>. Пароль больше не будет показан — при необходимости задайте новый.</p>
   <div class="creds"><div><span>Сайт</span><b>${esc(location.host)}</b></div><div><span>Логин</span><b>${esc(login)}</b></div><div><span>Пароль</span><b>${esc(pass)}</b></div></div>
@@ -1357,7 +1357,7 @@ function addPayment(sid){
 }
 function receipt(id){const p=byId('payments',id),s=byId('students',p.studentId),g=groupOf(s),st=db.settings,c=okColor(st.color);
   const w=window.open('','_blank','width=440,height=640');if(!w){toast('Разрешите всплывающие окна для печати');return}
-  const logo=okLogo(st.logo)?`<img src="${esc(okLogo(st.logo))}" style="width:48px;height:48px;object-fit:contain;border-radius:12px;background:#fff">`:`<div style="width:48px;height:48px;border-radius:14px;background:${c};color:${onColor(c)};display:grid;place-items:center;font:italic 28px Georgia">${esc((st.name[0]||'U').toLowerCase())}</div>`;
+  const logo=okLogo(st.logo)?`<img src="${esc(okLogo(st.logo))}" style="width:48px;height:48px;object-fit:contain;border-radius:12px;background:#fff">`:`<div style="width:48px;height:48px;border-radius:14px;background:${c};color:${onColor(c)};display:grid;place-items:center;font:italic 28px Georgia">${esc((st.name[0]||'D').toLowerCase())}</div>`;
   w.document.write(`<html><head><title>Квитанция</title><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Manrope:wght@500;800&display=swap" rel="stylesheet"><style>@media print{body{background:#fff!important}}</style></head><body style="font-family:Manrope,sans-serif;padding:28px;background:#F3EFE6;margin:0"><div style="background:#FFFDF8;border-radius:20px;padding:28px;border:1px solid #E5DFD2;max-width:380px;margin:auto">
   <div style="display:flex;align-items:center;gap:12px">${logo}<div><div style="font-family:'Instrument Serif',Georgia,serif;font-size:26px;line-height:1">${esc(st.name)}</div><div style="color:#7A766D;font-size:12px">${esc(st.tagline||'')}</div></div></div>
   <div style="color:#7A766D;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin:22px 0 10px">Квитанция № ${esc(p.id.toUpperCase().slice(0,8))}</div>
@@ -1393,7 +1393,7 @@ V.settings=()=>{
     <div class="card s5"><div class="eyebrow">${ic('cap',14)}Аккаунт</div>
       <div style="display:flex;align-items:center;gap:12px;margin:16px 0 18px"><div class="me" style="cursor:default">${esc(initials(me.name))}</div><div style="min-width:0"><b>${esc(me.name)}</b><div style="color:var(--muted);font-size:13px;word-break:break-all">${esc(me.id==='demo'?'Демо-аккаунт':me.email)}</div></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${isDemo()||isImp()?'':`<button class="btn" onclick="changePassword()">${ic('settings',16)}Сменить пароль</button>`}<button class="btn" onclick="logout()">${ic('logout',16)}Выйти</button></div>
-      <div class="eyebrow" style="margin-top:26px">${ic('file',14)}Данные</div><p style="color:var(--muted);font-size:13px">Данные хранятся на сервере Ustoz и доступны с любого устройства. Копию можно скачать файлом.</p>
+      <div class="eyebrow" style="margin-top:26px">${ic('file',14)}Данные</div><p style="color:var(--muted);font-size:13px">Данные хранятся на сервере Darsbox и доступны с любого устройства. Копию можно скачать файлом.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportData()">${ic('down',16)}Скачать копию</button><label class="btn">${ic('upload',16)}Загрузить копию<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label><button class="btn" onclick="importStart()">${ic('upload',16)}Импорт из Excel</button></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" onclick="ask('Загрузить демо?','Текущие студенты, группы и платежи будут заменены демо-данными. Бренд сохранится.','Заменить',()=>{db={...seed(),settings:db.settings};save();render();toast('Демо-данные загружены')})">${ic('sparkle',16)}Демо-данные</button>
       <button class="btn danger" onclick="ask('Очистить всё?','Все студенты, группы, учителя, платежи и заявки будут удалены без возможности восстановления. Бренд сохранится.','Очистить',()=>{db={...emptyData(),settings:db.settings};save();render();toast('Данные очищены')})">${ic('trash',16)}Очистить</button></div></div>
@@ -1409,7 +1409,7 @@ function changePassword(){
 function refreshBrand(){applyBrand(db.settings);shell();render()}
 function saveBrandText(){const n=document.getElementById('cn').value.trim();if(!n){toast('Название не может быть пустым');return}db.settings.name=n;db.settings.tagline=document.getElementById('ct').value.trim();save();refreshBrand();toast('Бренд обновлён')}
 function setLogo(f){readLogo(f).then(u=>{db.settings.logo=u;save();refreshBrand();toast('Логотип обновлён')},m=>toast(m))}
-function exportData(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download=`${(db.settings.name||'ustoz').replace(/[^\wа-яё-]+/gi,'_')}-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function exportData(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download=`${(db.settings.name||'darsbox').replace(/[^\wа-яё-]+/gi,'_')}-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function importData(f){f&&f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.isArray(d.students)||!Array.isArray(d.groups))throw 0;db={...cleanData(d),settings:db.settings};if(planOf(me).limit&&db.students.length>planOf(me).limit)toast(`В файле ${db.students.length} студентов — больше лимита тарифа`);save();refreshBrand();toast('Данные загружены')}catch{toast('Неверный файл')}})}
 
 // ================= Teacher app =================
@@ -1470,7 +1470,7 @@ async function loadCenters(){const[c,p]=await Promise.all([sb.from('centers').se
   if(c.error)throw c.error;OC=c.data||[];OP=p.data||[]}
 async function ownerBoot(){
   await flush();
-  mode='owner';me=null;db=null;sessionStorage.removeItem(IMP);applyBrand(null);document.title='Ustoz Admin';
+  mode='owner';me=null;db=null;sessionStorage.removeItem(IMP);applyBrand(null);document.title='Darsbox Admin';
   if(!sb)return noBackend();
   const seq=++bootSeq;
   const{data:{session}}=await sb.auth.getSession();
@@ -1485,19 +1485,19 @@ async function ownerBoot(){
   ownerShell();ownerRender();
 }
 function ownerTgForm(){
-  drawer('Telegram-бот',`<ol style="margin:0;padding-left:18px;line-height:1.6"><li>Откройте в Telegram <a href="https://t.me/BotFather" target="_blank" rel="noopener"><b>@BotFather</b></a> и отправьте <b>/newbot</b>.</li><li>Название — например «Ustoz xabarlar», username — латиницей, в конце <b>bot</b>.</li><li>BotFather пришлёт токен вида <code>123456:ABC…</code> — вставьте его ниже.</li></ol>`,
+  drawer('Telegram-бот',`<ol style="margin:0;padding-left:18px;line-height:1.6"><li>Откройте в Telegram <a href="https://t.me/BotFather" target="_blank" rel="noopener"><b>@BotFather</b></a> и отправьте <b>/newbot</b>.</li><li>Название — например «Darsbox xabarlar», username — латиницей, в конце <b>bot</b>.</li><li>BotFather пришлёт токен вида <code>123456:ABC…</code> — вставьте его ниже.</li></ol>`,
     [{k:'token',l:'Токен бота',type:'password',req:1}],
     async d=>{const r=await callTg({action:'setup',token:d.token});await loadSupport();return `Бот @${r.bot} подключён`})}
 function ownerTgOff(){ask('Отключить бота?','Родители перестанут получать сообщения, пока вы не подключите бота снова. Привязки родителей сохранятся, если подключить того же бота.','Отключить',async()=>{
   try{await callTg({action:'disconnect'});await loadSupport();ownerRender();toast('Бот отключён')}catch(e){toast(e.message)}})}
 async function ownerReload(){try{await Promise.all([loadCenters(),loadPlans()])}catch{toast('Нет связи с сервером')}ownerRender()}
 function ownerAuth(kind){
-  const T={login:['Панель владельца','Управление всеми учебными центрами, тарифами и доступами. Войдите своим аккаунтом Ustoz.'],
+  const T={login:['Панель владельца','Управление всеми учебными центрами, тарифами и доступами. Войдите своим аккаунтом Darsbox.'],
     claim:['Станьте владельцем','У платформы ещё нет владельца. Аккаунт <b>'+esc(ownerUser?.email||'')+'</b> станет единственным владельцем — после этого больше никто не сможет занять это место.'],
     denied:['Нет доступа','Аккаунт <b>'+esc(ownerUser?.email||'')+'</b> не является владельцем платформы.'],
     error:['Нет связи с сервером','Не удалось загрузить данные платформы. Проверьте интернет.']}[kind];
   document.getElementById('root').innerHTML=`<div class="owner-auth"><div class="blob" style="width:460px;height:460px;background:var(--lime);opacity:.16;left:-140px;bottom:-180px"></div><div class="blob" style="width:340px;height:340px;background:#7C6CF2;opacity:.3;right:-100px;top:-80px"></div>
-  <div class="box"><div style="display:flex;align-items:center;gap:10px;font-weight:800">${markHTML({name:'u'})}Ustoz Admin</div>
+  <div class="box"><div style="display:flex;align-items:center;gap:10px;font-weight:800">${markHTML({name:'d'})}Darsbox Admin</div>
   <h2>${T[0]}</h2><p>${T[1]}</p>
   ${kind==='login'?`<form id="of" novalidate>
     <div class="field"><label class="l">Email</label><input class="input" type="email" name="email" autocomplete="email"></div>
@@ -1522,11 +1522,11 @@ function ownerAuth(kind){
 async function ownerLogout(){await sb?.auth.signOut();OC=[];ownerUser=null;history.replaceState(null,'','#');boot()}
 function ownerShell(){
   document.getElementById('root').innerHTML=`<div class="app" id="app"><div class="navscrim" onclick="closeNav()"></div>
-  <aside><div class="brand">${markHTML({name:'u'})}<div class="t"><b>Ustoz Admin</b><small>Панель владельца платформы</small></div><button class="btn icon ghost side-close" onclick="closeNav()" aria-label="Закрыть меню">${ic('x')}</button></div>
+  <aside><div class="brand">${markHTML({name:'d'})}<div class="t"><b>Darsbox Admin</b><small>Панель владельца платформы</small></div><button class="btn icon ghost side-close" onclick="closeNav()" aria-label="Закрыть меню">${ic('x')}</button></div>
     <nav id="onav"></nav>
     <div class="side-card"><b>Вся платформа<br>в ваших руках.</b><p>Центры, тарифы, доступы</p></div></aside>
   <main><div class="top"><button class="btn icon burger" onclick="openNav()" aria-label="Меню">${ic('menu')}</button>
-    <div class="mobile-brand">${markHTML({name:'u'})}<span>Ustoz Admin</span></div><div class="spacer"></div>
+    <div class="mobile-brand">${markHTML({name:'d'})}<span>Darsbox Admin</span></div><div class="spacer"></div>
     <span class="chip c-ink">${ic('settings',13)}Владелец</span><button class="btn icon" onclick="ownerLogout()" title="Выйти" aria-label="Выйти">${ic('logout')}</button></div>
   <div id="view"></div></main></div>`;
 }
@@ -1554,7 +1554,7 @@ OV.dashboard=()=>{
   const soon=cs.filter(x=>!unlimited(x.a)&&x.a.status!=='blocked'&&daysLeft(x.a)<=7).sort((a,b)=>daysLeft(a.a)-daysLeft(b.a));
   const students=cs.reduce((s,x)=>s+x.students,0),turnover=cs.reduce((s,x)=>s+x.income,0);
   const recv=OP.filter(p=>ym(String(p.created_at).slice(0,10))===ym()).reduce((a,p)=>a+ +p.amount,0),recvN=OP.filter(p=>ym(String(p.created_at).slice(0,10))===ym()).length;
-  $v(`${head('Платформа <em>Ustoz</em>',`${cs.length} ${pl(cs.length,['центр','центра','центров'])} · ${students} ${pl(students,['студент','студента','студентов'])} на платформе`,`<a class="btn ink" href="#owner/centers">${ic('layers')}Все центры</a>`)}
+  $v(`${head('Платформа <em>Darsbox</em>',`${cs.length} ${pl(cs.length,['центр','центра','центров'])} · ${students} ${pl(students,['студент','студента','студентов'])} на платформе`,`<a class="btn ink" href="#owner/centers">${ic('layers')}Все центры</a>`)}
   <div class="bento rise">
     <div class="card hero s8"><div class="blob" style="width:260px;height:260px;background:var(--lime);opacity:.18;right:-60px;top:-90px"></div>
       <div class="head"><div><div class="eyebrow">Ежемесячная выручка (MRR)</div><div class="big"><span data-count="${mrr}">0</span><small>сум/мес</small></div></div><span class="chip c-ink">${cs.filter(x=>isPaying(x.a)).length} платящих</span></div>
@@ -1654,7 +1654,7 @@ OV.settings=()=>{
   <div class="card s6"><div class="eyebrow">${ic('phone',14)}Контакты поддержки</div><p style="color:var(--muted);font-size:13px">Центры видят их, когда подписка заканчивается, при блокировке и в окне «Продлить подписку».</p>
     <form id="osup" novalidate><div class="field"><label class="l">Название</label><input class="input" name="support_name" maxlength="80" value="${esc(SUP.support_name)}"></div>
     <div class="field"><label class="l">Телефон</label><input class="input" name="support_phone" maxlength="40" inputmode="tel" placeholder="+998 90 123 45 67" value="${esc(SUP.support_phone)}"></div>
-    <div class="field"><label class="l">Telegram (без @)</label><input class="input" name="support_telegram" maxlength="40" placeholder="ustoz_support" value="${esc(SUP.support_telegram)}"></div>
+    <div class="field"><label class="l">Telegram (без @)</label><input class="input" name="support_telegram" maxlength="40" placeholder="darsbox_support" value="${esc(SUP.support_telegram)}"></div>
     <div class="field"><label class="l">Как оплатить подписку</label><textarea class="input" name="payment_info" rows="3" maxlength="500" placeholder="Например: Click/Payme на номер +998…, или перевод на карту 8600…">${esc(SUP.payment_info)}</textarea></div>
     <div id="osuperr" style="color:var(--coral);font-weight:600;font-size:13px;min-height:18px;margin-bottom:8px"></div><button class="btn ink">Сохранить контакты</button></form></div>
   <div class="card s6"><div class="eyebrow">${ic('send',14)}Telegram-бот для родителей</div>
@@ -1665,7 +1665,7 @@ OV.settings=()=>{
   document.getElementById('osup').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const err=t=>document.getElementById('osuperr').textContent=t;
     f.support_telegram=String(f.support_telegram||'').trim().replace(/^@/,'').replace(/^https?:\/\/t\.me\//,'');
     if(f.support_telegram&&!tgOk(f.support_telegram))return err('Telegram: только латиница, цифры и _');
-    const{error}=await sb.from('platform_settings').update({support_name:String(f.support_name).trim()||'Поддержка Ustoz',support_phone:String(f.support_phone).trim(),support_telegram:f.support_telegram,payment_info:String(f.payment_info).trim(),updated_at:new Date().toISOString()}).eq('id',1);
+    const{error}=await sb.from('platform_settings').update({support_name:String(f.support_name).trim()||'Поддержка Darsbox',support_phone:String(f.support_phone).trim(),support_telegram:f.support_telegram,payment_info:String(f.payment_info).trim(),updated_at:new Date().toISOString()}).eq('id',1);
     if(error)return err('Ошибка: '+error.message);await loadSupport();err('');toast('Контакты сохранены')};
   sb.from('admin_log').select('*').order('created_at',{ascending:false}).limit(40).then(({data})=>{const el=document.getElementById('olog');if(!el)return;
     const st={active:'открыт',blocked:'заблокирован'},pn=id=>plans().find(p=>p.id===id)?.name||id;
@@ -1684,7 +1684,7 @@ OV.settings=()=>{
       f.reset();err('');toast('Пароль изменён')}finally{btn.disabled=false}};
 };
 function exportPlatform(){const out={exported:today(),plans:plans(),support:SUP,subscription_payments:OP,centers:OC};
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download=`ustoz-platform-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download=`darsbox-platform-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 
 // ================= Command palette =================
 function openPalette(){
