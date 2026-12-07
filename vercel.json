@@ -1,5 +1,8 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/:path*", "has": [{ "type": "host", "value": "ustoz-tau.vercel.app" }], "destination": "https://darsbox.vercel.app/:path*", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/(.*)",

@@ -6,7 +6,7 @@
 // so the bot cannot be used to send arbitrary text.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
-const ALLOWED_ORIGINS = ["https://ustoz-tau.vercel.app", "http://localhost:5173"];
+const ALLOWED_ORIGINS = ["https://darsbox.vercel.app", "https://ustoz-tau.vercel.app", "http://localhost:5173"];
 const RU_M = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
 const UZ_M = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
 const ID = /^[A-Za-z0-9_-]{1,40}$/;

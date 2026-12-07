@@ -3,7 +3,7 @@
 // (or be the platform owner) and the teacher must exist in that center.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
-const ALLOWED_ORIGINS = ["https://ustoz-tau.vercel.app", "http://localhost:5173"];
+const ALLOWED_ORIGINS = ["https://darsbox.vercel.app", "https://ustoz-tau.vercel.app", "http://localhost:5173"];
 const TEACHER_DOMAIN = "teacher.ustoz.app";
 
 function cors(req: Request) {
