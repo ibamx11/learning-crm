@@ -662,6 +662,8 @@ async function boot(){
   if(seq!==bootSeq)return;
   if(error){me=null;db=null;return lockScreen('Нет связи с сервером','Не удалось загрузить кабинет. Проверьте интернет и попробуйте ещё раз.',true)}
   const r=rows?.[0];
+  if(!r&&!imp){const{data:adm}=await sb.rpc('is_platform_admin');if(seq!==bootSeq)return;
+    if(adm){history.replaceState(null,'','#owner');return ownerBoot()}} // the platform owner has no center of their own
   if(!r){me={id:session.user.id,email:session.user.email,name:session.user.user_metadata?.name||''};db=null;applyBrand(null);
     return lockScreen('Кабинет не найден','Для этого аккаунта нет учебного центра — возможно, его удалил владелец платформы. Напишите в поддержку Ustoz.')}
   me=rowToMe(r,session.user);db=rowToDb(r);
