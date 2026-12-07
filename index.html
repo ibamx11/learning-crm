@@ -225,9 +225,43 @@ input[type=date],input[type=month],input[type=time]{min-height:42px}
 /* ---------- Attendance ---------- */
 .att-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .att{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:16px;cursor:pointer;transition:transform .2s var(--ease),background .2s;user-select:none;display:flex;flex-direction:column;gap:12px;text-align:left;font:inherit;color:inherit}
-.att:hover{transform:translateY(-2px)}
+.att{cursor:default}
 .att.p{background:var(--green-s);border-color:#9fd8b8}
 .att.a{background:var(--coral-s);border-color:#ffb8a6}
+.att.l{background:var(--amber-s);border-color:#F1DC9E}
+.att .hd small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.marks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;padding:8px 4px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font:700 11.5px/1.1 var(--sans);color:var(--muted);cursor:pointer;transition:background .18s,border-color .18s,color .18s,transform .12s;-webkit-tap-highlight-color:transparent}
+.mk .i{width:22px;height:22px;stroke-width:2.4}
+.mk:active{transform:scale(.93)}
+.mk:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.mk.p:hover{color:var(--green);border-color:var(--green)}.mk.l:hover{color:var(--amber);border-color:var(--amber)}.mk.a:hover{color:var(--coral);border-color:var(--coral)}
+.mk.p.on{background:var(--green);border-color:var(--green);color:#fff}
+.mk.l.on{background:var(--amber);border-color:var(--amber);color:#fff}
+.mk.a.on{background:var(--coral);border-color:var(--coral);color:#fff}
+.mk.on .i{animation:mkpop .3s var(--ease)}
+@keyframes mkpop{0%{transform:scale(.3)}65%{transform:scale(1.25)}100%{transform:scale(1)}}
+.card.att-head{margin-bottom:16px;padding:18px 22px}
+.att-head .topic{margin-top:16px}
+.att-head .topic .input{width:100%}
+.att-head .topic label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px}
+.att-head .foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.att-stats .lg{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.datepick{display:flex;gap:6px;align-items:center}
+.datepick .input{width:auto}
+.tgroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.card.tgroup{padding:0;overflow:hidden}
+.tg-head{padding:18px 20px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;color:#141519}
+.tg-head h3{margin:0;font-family:var(--serif);font-weight:400;font-size:28px;line-height:1}
+.tg-head .meta{font-size:12.5px;font-weight:700;opacity:.75;margin-top:6px;display:flex;align-items:center;gap:5px}
+.tgroup .rows{padding:6px 18px 12px}
+.trow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.trow:last-child{border-bottom:0}
+.trow .who{flex:1;min-width:0}.trow .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow a.mt{font-size:12px;color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;gap:4px;margin-top:2px}
+.creds{background:var(--paper);border-radius:14px;padding:14px 16px;margin:14px 0;font-size:14px;text-align:left}
+.creds div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.creds b{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+@media(max-width:560px){.tgroups{grid-template-columns:1fr}.mk{min-height:56px}}
 .att .st{font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px}
 .att .hd{display:flex;align-items:center;gap:10px;min-width:0}
 .att .hd b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -654,7 +688,9 @@ function confirmDel(arr,id){
   const extra=arr==='students'?' Его платежи тоже будут удалены.':arr==='groups'?' Студенты останутся, но без группы.':arr==='teachers'?' Его группы останутся без учителя.':'';
   ask('Удалить?',`«${esc(name)}» будет удалён без возможности восстановления.${extra}`,'Удалить',()=>{
     db[arr]=db[arr].filter(x=>x.id!==id);
-    if(arr==='students'){db.payments=db.payments.filter(p=>p.studentId!==id);Object.values(db.attendance).forEach(r=>delete r[id])}
+    if(arr==='students'){db.payments=db.payments.filter(p=>p.studentId!==id);Object.values(db.attendance||{}).forEach(r=>delete r[id]);Object.values(ATT).forEach(r=>delete r[id]);
+      if(attLive())sb.from('attendance').delete().match({center_id:me.centerId,student_id:id}).then(({error})=>error&&toast(attErr(error)))}
+    if(arr==='teachers'&&MEMBERS[id]){callTeacherFn({action:'remove',teacher_id:id}).then(()=>{delete MEMBERS[id]},e=>toast(e.message))}
     if(arr==='groups')db.students.forEach(s=>{if(s.groupId===id)s.groupId=''});
     if(arr==='teachers')db.groups.forEach(g=>{if(g.teacherId===id)g.teacherId=''});
     save();render();toast('Удалено')})}
@@ -687,6 +723,7 @@ async function boot(){
   const r=rows?.[0];
   if(!r&&!imp){const{data:adm}=await sb.rpc('is_platform_admin');if(seq!==bootSeq)return;
     if(adm){history.replaceState(null,'','#owner');return ownerBoot()}} // the platform owner has no center of their own
+  if(!r&&!imp){const{data:tc}=await sb.rpc('teacher_context');if(seq!==bootSeq)return;if(tc)return teacherBoot(tc,session)}
   if(!r){me={id:session.user.id,email:session.user.email,name:session.user.user_metadata?.name||''};db=null;applyBrand(null);
     return lockScreen('Кабинет не найден','Для этого аккаунта нет учебного центра — возможно, его удалил владелец платформы.')}
   me=rowToMe(r,session.user);db=rowToDb(r);
@@ -695,6 +732,10 @@ async function boot(){
     if(me.status==='blocked')return lockScreen('Доступ приостановлен','Кабинет временно заблокирован владельцем платформы. Свяжитесь с поддержкой — ваши данные сохранены.');
     if(daysLeft(me)<0)return lockScreen('Подписка закончилась',`Тариф «${esc(planOf(me).name)}» закончился ${fmtDate(me.paidUntil)}. Продлите подписку, чтобы продолжить работу — все данные сохранены.${payInfoHTML()}`);
   }
+  ATT={};LES={};MEMBERS={};
+  try{await Promise.all([loadAtt(me.centerId),loadMembers()]);if(seq!==bootSeq)return;
+    if(Object.keys(db.attendance||{}).length&&await migrateLegacyAtt()){save();await loadAtt(me.centerId)}}
+  catch{toast('Посещаемость не загрузилась — проверьте интернет')}
   if(authWelcome){authWelcome=false;toast('Почта подтверждена — добро пожаловать!')}
   if(/access_token=/.test(location.hash))history.replaceState(null,'',location.pathname+'#dashboard');
   if(!db.settings.onboarded)return wizStart();
@@ -725,7 +766,7 @@ function authView(mode,notice){
     ${notice?`<div class="note" style="margin:0 0 14px;color:var(--ink);background:var(--lime-soft,var(--paper))">${notice}</div>`:''}
     <form id="af" novalidate>
       ${mode==='signup'?`<div class="field"><label class="l">Ваше имя</label><input class="input" name="name" autocomplete="name" placeholder="Например, Алишер"></div>`:''}
-      <div class="field"><label class="l">Email</label><input class="input" name="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+      <div class="field"><label class="l">${mode==='login'?'Email или логин учителя':'Email'}</label><input class="input" name="email" type="${mode==='login'?'text':'email'}" autocomplete="${mode==='login'?'username':'email'}" autocapitalize="none" spellcheck="false" placeholder="${mode==='login'?'you@example.com или логин':'you@example.com'}"></div>
       ${mode!=='reset'?`<div class="field"><label class="l">Пароль</label><input class="input" name="password" type="password" autocomplete="${mode==='login'?'current-password':'new-password'}" placeholder="${mode==='signup'?'Минимум 6 символов':''}"></div>`:''}
       <div class="err" id="aerr" style="color:var(--coral);font-weight:600;font-size:13px;min-height:18px;margin-bottom:8px"></div>
       <button class="btn ink block" style="padding:14px">${mode==='login'?'Войти':mode==='reset'?'Отправить ссылку':'Создать аккаунт'} ${ic('arrow',16)}</button>
@@ -738,8 +779,9 @@ function authView(mode,notice){
   </div></div></div>`;
   const form=document.getElementById('af');
   form.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(form));const err=t=>document.getElementById('aerr').textContent=t;
-    const email=String(f.email||'').trim().toLowerCase(),pw=String(f.password||'');
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return err('Введите корректный email');
+    let email=String(f.email||'').trim().toLowerCase();const pw=String(f.password||'');
+    if(mode==='login'&&/^[a-z0-9._-]{3,30}$/.test(email))email+='@teacher.ustoz.app'; // teacher logins created by a center
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return err(mode==='login'?'Введите email или логин':'Введите корректный email');
     if(mode==='signup'){if(!String(f.name||'').trim())return err('Введите имя');if(pw.length<6)return err('Пароль должен быть не короче 6 символов')}
     if(mode==='login'&&!pw)return err('Введите пароль');
     const btn=form.querySelector('button');btn.disabled=true;err('');
@@ -754,14 +796,14 @@ function authView(mode,notice){
         return boot()}
       const{data,error}=await sb.auth.signInWithPassword({email,password:pw});
       if(error)return err(authErr(error.message));
-      await boot();if(document.getElementById('nav'))toast('Добро пожаловать, '+(data.user.user_metadata?.name||''));
+      await boot();if(document.getElementById('nav')||document.getElementById('tnav'))toast('Добро пожаловать, '+(data.user.user_metadata?.name||''));
     }catch(ex){err(authErr(ex?.message))}finally{btn.disabled=false}};
 }
 function demoLogin(){
   // In-memory sandbox: nothing is sent to the server
   mode='app';sessionStorage.removeItem(IMP);
   me={id:'demo',centerId:null,email:'demo',name:'Демо-администратор',plan:'pro',paidUntil:'2099-12-31',status:'active'};
-  const sd=seed();db={...cleanData(sd),settings:{...sd.settings,onboarded:true}};
+  const sd=seed();db={...cleanData(sd),settings:{...sd.settings,onboarded:true}};ATT={};LES={};MEMBERS={};
   applyBrand(db.settings);location.hash='dashboard';shell();render();
   toast('Это демо: изменения не сохраняются');
 }
@@ -867,6 +909,7 @@ function profileMenu(){openLayer(`<div class="scrim clear" onclick="closeLayer()
 const cur=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'dashboard'};
 function render(){
   if(mode==='owner')return ownerRender();
+  if(mode==='teacher')return teacherRender();
   if(!document.getElementById('nav'))return;
   closeNav();
   const c=cur(),badge={debtors:db.students.filter(s=>debtOf(s)>0).length,leads:db.leads.filter(l=>l.status==='new').length};
@@ -877,6 +920,7 @@ window.addEventListener('hashchange',()=>{
   const toOwner=location.hash.startsWith('#owner');
   if(toOwner!==(mode==='owner'))return boot();
   if(mode==='owner'){if(document.getElementById('onav'))ownerRender();window.scrollTo({top:0});return}
+  if(mode==='teacher'){if(document.getElementById('tnav')){teacherRender();window.scrollTo({top:0})}return}
   if(db?.settings?.onboarded&&me&&document.getElementById('nav')){render();window.scrollTo({top:0})}});
 const V={};
 const head=(title,sub,btn='')=>`<div class="hero-title"><div style="min-width:0"><h1>${title}</h1><div class="sub">${sub}</div></div>${btn?`<div class="btns">${btn}</div>`:''}</div>`;
@@ -1000,34 +1044,115 @@ V.teachers=()=>{
   $v(`${head('Учителя','Зарплата считается автоматически — процент от оплат студентов',`<button class="btn ink" onclick="editTeacher()">${ic('plus')}Добавить учителя</button>`)}
   ${n?`<div class="thead cols-t"><span></span><span>Учитель</span><span>Группы</span><span>Ставка</span><span>Зарплата · ${MONTHS[new Date().getMonth()]}</span><span></span></div>
   <div class="list rise">${db.teachers.map(t=>{const gs=db.groups.filter(g=>g.teacherId===t.id);const inc=db.payments.filter(p=>ym(p.date)===m&&gs.some(g=>g.id===byId('students',p.studentId)?.groupId)).reduce((a,p)=>a+ +p.amount,0);
-  return `<div class="item cols-t">${av(t.name,'lg')}<div class="who"><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.subject||'—')} · ${esc(t.phone)}</div><div class="mobile-only" style="margin-top:6px;font-weight:800">${fmt(inc*t.percent/100)} <span style="color:var(--muted);font-weight:600">· ${t.percent}%</span></div></div>
+  return `<div class="item cols-t">${av(t.name,'lg')}<div class="who"><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.subject||'—')} · ${esc(t.phone)}</div>${MEMBERS[t.id]?`<div style="margin-top:6px"><span class="chip c-green">${ic('tick',12)}Вход: ${esc(MEMBERS[t.id])}</span></div>`:''}<div class="mobile-only" style="margin-top:6px;font-weight:800">${fmt(inc*t.percent/100)} <span style="color:var(--muted);font-weight:600">· ${t.percent}%</span></div></div>
   <div class="hide-m" style="display:flex;gap:4px;flex-wrap:wrap;min-width:0">${gs.map(g=>`<span class="chip" style="background:${gColor(g)};color:#141519">${esc(g.name)}</span>`).join('')||'<span style="color:var(--muted)">—</span>'}</div>
   <div class="hide-m"><span class="chip c-violet">${t.percent}%</span></div><div class="hide-m" style="font-weight:800;font-size:15px">${fmt(inc*t.percent/100)}</div>
-  <div class="acts"><button class="btn sm ghost icon" title="Изменить" onclick="editTeacher('${t.id}')">${ic('edit',15)}</button><button class="btn sm ghost icon danger" title="Удалить" onclick="confirmDel('teachers','${t.id}')">${ic('trash',15)}</button></div></div>`}).join('')}</div>`
+  <div class="acts"><button class="btn sm ${MEMBERS[t.id]?'':'lime'}" title="Логин учителя" onclick="teacherAccess('${t.id}')">${ic('settings',14)}<span class="lbl">${MEMBERS[t.id]?'Доступ':'Дать вход'}</span></button><button class="btn sm ghost icon" title="Изменить" onclick="editTeacher('${t.id}')">${ic('edit',15)}</button><button class="btn sm ghost icon danger" title="Удалить" onclick="confirmDel('teachers','${t.id}')">${ic('trash',15)}</button></div></div>`}).join('')}</div>`
   :emptyState('Пока нет учителей','Добавьте первого — затем можно создавать группы',`<button class="btn ink" onclick="editTeacher()">${ic('plus')}Добавить учителя</button>`)}`);
 };
+let MEMBERS={};
+async function loadMembers(){const{data,error}=await sb.from('center_members').select('teacher_id,login').eq('center_id',me.centerId);if(error)throw error;MEMBERS={};(data||[]).forEach(m=>MEMBERS[m.teacher_id]=m.login)}
+const translit=v=>{const m={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'yo',ж:'j',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'x',ц:'ts',ч:'ch',ш:'sh',щ:'sh',ъ:'',ы:'i',ь:'',э:'e',ю:'yu',я:'ya',ў:'o',қ:'q',ғ:'g',ҳ:'h'};
+  return String(v).toLowerCase().split('').map(c=>m[c]??c).join('').replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'').slice(0,24)};
+const genPass=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';return[...crypto.getRandomValues(new Uint32Array(10))].map(x=>a[x%a.length]).join('')};
+async function callTeacherFn(body){
+  if(isImp())body.center_id=me.centerId;
+  const{data,error}=await sb.functions.invoke('teacher-access',{body});
+  if(error){let code='';try{code=(await error.context.json()).error}catch{}
+    throw new Error({LOGIN_TAKEN:'Такой логин уже занят — придумайте другой',BAD_LOGIN:'Логин: 3–30 латинских букв, цифр, точек, дефисов',BAD_PASSWORD:'Пароль должен быть от 8 символов',
+      CENTER_INACTIVE:'Подписка центра не активна',ALREADY_HAS_LOGIN:'У этого учителя уже есть вход',TEACHER_NOT_FOUND:'Учитель ещё не сохранён на сервере — попробуйте через пару секунд',UNAUTHORIZED:'Сессия закончилась — войдите снова'}[code]||'Не получилось — попробуйте ещё раз')}
+  return data}
+function showCreds(name,login,pass){
+  const txt=`Ustoz — вход для учителя ${name}\nСайт: ${location.origin}\nЛогин: ${login}\nПароль: ${pass}`;
+  window._copyCreds=()=>{const done=()=>toast('Скопировано — отправьте учителю');navigator.clipboard?.writeText?navigator.clipboard.writeText(txt).then(done,()=>fallbackCopy(txt,done)):fallbackCopy(txt,done)};
+  openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="dialog" role="dialog"><h2>Вход для учителя</h2><p>Передайте эти данные <b>${esc(name)}</b>. Пароль больше не будет показан — при необходимости задайте новый.</p>
+  <div class="creds"><div><span>Сайт</span><b>${esc(location.host)}</b></div><div><span>Логин</span><b>${esc(login)}</b></div><div><span>Пароль</span><b>${esc(pass)}</b></div></div>
+  <div class="row"><button class="btn" onclick="closeLayer()">Закрыть</button><button class="btn ink" onclick="_copyCreds()">${ic('send',16)}Скопировать</button></div></div>`)}
+function teacherAccess(tid){
+  const t=byId('teachers',tid);if(!t)return;
+  if(isDemo())return toast('В демо логины учителей не создаются');
+  const login=MEMBERS[tid];
+  if(!login)return drawer('Вход для учителя',`<b>${esc(t.name)}</b> будет входить на этот же сайт под своим логином и увидит только свои группы: студентов, расписание и посещаемость. Оплаты, другие группы и настройки ему не видны.`,
+    [{k:'login',l:'Логин (латиницей)',req:1},{k:'password',l:'Пароль (от 8 символов)',req:1}],
+    async d=>{const lg=d.login.toLowerCase();await flush();await callTeacherFn({action:'create',teacher_id:tid,login:lg,password:d.password});MEMBERS[tid]=lg;setTimeout(()=>showCreds(t.name,lg,d.password),60);return 'Вход создан'},
+    {login:translit(t.name)||'teacher',password:genPass()});
+  window._tNewPass=()=>{closeLayer();drawer('Новый пароль',`Для <b>${esc(t.name)}</b> (логин ${esc(login)}). Учителя выкинет со всех устройств.`,[{k:'password',l:'Новый пароль (от 8 символов)',req:1}],
+    async d=>{await callTeacherFn({action:'password',teacher_id:tid,password:d.password});setTimeout(()=>showCreds(t.name,login,d.password),60);return 'Пароль изменён'},{password:genPass()})};
+  window._tRemove=()=>ask('Отключить вход?',`<b>${esc(t.name)}</b> больше не сможет войти. Отметки, которые он уже поставил, сохранятся.`,'Отключить',async()=>{
+    try{await callTeacherFn({action:'remove',teacher_id:tid});delete MEMBERS[tid];render();toast('Вход отключён')}catch(e){toast(e.message)}});
+  openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="dialog" role="dialog"><h2>Вход учителя</h2><p><b>${esc(t.name)}</b> входит на сайт с логином:</p>
+  <div class="creds"><div><span>Логин</span><b>${esc(login)}</b></div><div><span>Сайт</span><b>${esc(location.host)}</b></div></div>
+  <div class="row"><button class="btn danger" onclick="_tRemove()">${ic('x',16)}Отключить</button><button class="btn" onclick="_tNewPass()">${ic('settings',16)}Новый пароль</button><button class="btn ink" onclick="closeLayer()">Готово</button></div></div>`)}
 function editTeacher(id){const t=id?byId('teachers',id):{};drawer(id?'Учитель':'Новый учитель','Ставка — процент от оплат студентов его групп',[{k:'name',l:'ФИО',req:1},{k:'subject',l:'Предмет'},{k:'phone',l:'Телефон',type:'tel',def:'+998 '},{k:'percent',l:'Ставка, %',type:'number',def:40}],d=>{if(d.percent>100){document.getElementById('ferr').textContent='Ставка не может быть больше 100%';return false}id?Object.assign(t,d):db.teachers.push({id:uid(),...d});return id?'Учитель обновлён':'Учитель добавлен'},t)}
 
-// ================= Attendance =================
-let attG='',attD=today();
+// ================= Attendance (shared by the center admin and teachers) =================
+// Marks live in the `attendance` table (not in the center document) so a teacher can write them without seeing anything else.
+let ATT={},LES={},attG='',attD=today();
+const ATT_ST={p:['Пришёл','tick'],l:['Опоздал','clock'],a:['Нет','x']};
+const attKey=(g,d)=>g+'|'+d;
+const attCenter=()=>mode==='teacher'?T?.center.id:me?.centerId;
+const attLive=()=>!!attCenter()&&!isDemo();
+const attGroups=()=>mode==='teacher'?T.groups:db.groups;
+const attStudents=()=>mode==='teacher'?T.students:db.students;
+const attErr=e=>/row-level|permission|policy|42501/i.test((e?.message||'')+(e?.code||''))?'Нет прав на отметку — доступ к кабинету закрыт':'Не сохранилось — проверьте интернет';
+async function loadAtt(cid){
+  const A={},L={},from=addDays(today(),-400);
+  for(let off=0;;off+=1000){
+    const{data,error}=await sb.from('attendance').select('group_id,day,student_id,status').eq('center_id',cid).gte('day',from).order('day').range(off,off+999);
+    if(error)throw error;data.forEach(r=>{(A[attKey(r.group_id,r.day)]??={})[r.student_id]=r.status});if(data.length<1000)break}
+  const{data:ls,error}=await sb.from('lessons').select('group_id,day,topic').eq('center_id',cid).gte('day',from).limit(5000);
+  if(error)throw error;(ls||[]).forEach(r=>L[attKey(r.group_id,r.day)]=r.topic);
+  ATT=A;LES=L}
+async function migrateLegacyAtt(){ // earlier versions kept marks inside the center document
+  const rows=[];
+  for(const[k,r]of Object.entries(db.attendance||{})){const[g,d]=k.split('|');
+    for(const[sid,st]of Object.entries(r)){const x=byId('students',sid);if(x&&x.groupId===g&&ATT_ST[st])rows.push({center_id:me.centerId,group_id:g,day:d,student_id:sid,status:st})}}
+  for(let i=0;i<rows.length;i+=500){const{error}=await sb.from('attendance').upsert(rows.slice(i,i+500),{onConflict:'center_id,group_id,day,student_id',ignoreDuplicates:true});if(error)return false}
+  db.attendance={};return true}
+async function setMark(sid,st){
+  const r=ATT[attKey(attG,attD)]??={},prev=r[sid];
+  if(prev===st)st=null; // tapping the chosen mark again clears it
+  if(st)r[sid]=st;else delete r[sid];render();
+  if(!attLive())return;
+  const key={center_id:attCenter(),group_id:attG,day:attD,student_id:sid};
+  const{error}=st?await sb.from('attendance').upsert({...key,status:st},{onConflict:'center_id,group_id,day,student_id'}):await sb.from('attendance').delete().match(key);
+  if(error){if(prev)r[sid]=prev;else delete r[sid];render();toast(attErr(error))}}
+async function markAll(){
+  const r=ATT[attKey(attG,attD)]??={},list=attStudents().filter(x=>x.groupId===attG&&!r[x.id]);if(!list.length)return;
+  list.forEach(x=>r[x.id]='p');render();
+  if(attLive()){const{error}=await sb.from('attendance').upsert(list.map(x=>({center_id:attCenter(),group_id:attG,day:attD,student_id:x.id,status:'p'})),{onConflict:'center_id,group_id,day,student_id'});
+    if(error){list.forEach(x=>delete r[x.id]);render();return toast(attErr(error))}}
+  toast(list.length===1?`${list[0].name} — пришёл`:`Отмечено: ${list.length} пришли`)}
+async function saveTopic(v){
+  v=String(v||'').trim().slice(0,300);const k=attKey(attG,attD),prev=LES[k]||'';if(prev===v)return;
+  if(v)LES[k]=v;else delete LES[k];if(!attLive())return toast('Тема урока сохранена');
+  const key={center_id:attCenter(),group_id:attG,day:attD};
+  const{error}=v?await sb.from('lessons').upsert({...key,topic:v},{onConflict:'center_id,group_id,day'}):await sb.from('lessons').delete().match(key);
+  if(error){LES[k]=prev;return toast(attErr(error))}toast(v?'Тема урока сохранена':'Тема урока удалена')}
+function shiftDay(n){const d=addDays(attD,n);if(d>today())return;attD=d;render()}
+function attCard(x,v){
+  const mon=attG+'|'+attD.slice(0,7);let miss=0,late=0;
+  for(const[k,r]of Object.entries(ATT))if(k.startsWith(mon)){if(r[x.id]==='a')miss++;else if(r[x.id]==='l')late++}
+  const meta=[miss&&`${miss} ${pl(miss,['пропуск','пропуска','пропусков'])}`,late&&`${late} ${pl(late,['опоздание','опоздания','опозданий'])}`].filter(Boolean).join(' · ')||'без пропусков в этом месяце';
+  return `<div class="att ${v||''}"><div class="hd">${av(x.name,'lg')}<div style="min-width:0"><b>${esc(x.name)}</b><small>${meta}</small></div></div>
+  <div class="marks" role="group" aria-label="Отметка: ${esc(x.name)}">${Object.entries(ATT_ST).map(([k,[l,i]])=>`<button type="button" class="mk ${k} ${v===k?'on':''}" aria-pressed="${v===k}" onclick="setMark('${x.id}','${k}')">${ic(i,22)}<span>${l}</span></button>`).join('')}</div></div>`}
+function attHTML(){
+  const groups=attGroups();
+  if(!groups.some(g=>g.id===attG))attG=(groups.find(g=>hasDay(g,WD[new Date().getDay()]))||groups[0]).id;
+  const g=groups.find(x=>x.id===attG),k=attKey(attG,attD),st=attStudents().filter(x=>x.groupId===attG),rec=ATT[k]||{};
+  const c={p:0,l:0,a:0};st.forEach(x=>{if(rec[x.id])c[rec[x.id]]++});const none=st.length-c.p-c.l-c.a,n=st.length||1;
+  const dw=new Date(attD+'T12:00').getDay(),off=!hasDay(g,WD[dw]);
+  return `<div class="toolbar">${groups.length>1?`<div class="seg">${groups.map(x=>`<button class="${x.id===attG?'on':''}" onclick="attG='${x.id}';render()">${esc(x.name)}</button>`).join('')}</div>`:''}
+  <div class="datepick"><button class="btn icon" onclick="shiftDay(-1)" aria-label="Предыдущий день">${ic('back')}</button><input class="input" type="date" value="${attD}" max="${today()}" onchange="attD=this.value&&this.value<=today()?this.value:today();render()" aria-label="Дата занятия"><button class="btn icon" onclick="shiftDay(1)" ${attD>=today()?'disabled':''} aria-label="Следующий день">${ic('arrow')}</button></div></div>
+  ${off?`<div class="card" style="margin-bottom:16px;padding:14px 18px;background:var(--amber-s);border-color:#F1DC9E;color:#7A5200;font-weight:600">${ic('alert',16)} По расписанию у группы нет занятия в ${WD_FULL[dw]} (${parseDays(g.days).join(', ')||'дни не указаны'}). Отметить всё равно можно.</div>`:''}
+  <div class="card att-head"><div class="att-stats">${[['p','пришли','var(--green)'],['l','опоздали','var(--amber)'],['a','нет','var(--coral)']].map(([k2,l,col])=>`<div><b style="color:${col}">${c[k2]}</b> <span style="color:var(--muted)">${l}</span></div>`).join('')}<div><b style="color:var(--muted)">${none}</b> <span style="color:var(--muted)">не отмечены</span></div></div>
+    <div class="progress"><div style="width:${c.p/n*100}%;background:var(--green)"></div><div style="width:${c.l/n*100}%;background:var(--amber)"></div><div style="width:${c.a/n*100}%;background:var(--coral)"></div></div>
+    <div class="topic"><label for="lt">Тема урока · ${fmtDay(attD)}</label><input id="lt" class="input" maxlength="300" placeholder="Например: Present Simple, упражнения 4–6" value="${esc(LES[k]||'')}" onchange="saveTopic(this.value)" onkeydown="if(event.key==='Enter')this.blur()"></div>
+    ${st.length&&none?`<div class="foot"><button class="btn lime" onclick="markAll()">${ic('check')}${none===st.length?'Все пришли':`Остальные пришли · ${none}`}</button><span style="color:var(--muted);font-size:12.5px">Нажмите на отметку ещё раз, чтобы снять её</span></div>`:''}</div>
+  ${st.length?`<div class="att-grid">${st.map(x=>attCard(x,rec[x.id])).join('')}</div>`:emptyState('Пусто','В группе пока нет студентов')}`}
 V.attendance=()=>{
   if(!db.groups.length)return $v(`${head('Посещаемость','Отмечайте, кто пришёл на занятие')}${emptyState('Нет групп','Сначала создайте группу',`<a class="btn ink" href="#groups">К группам</a>`)}`);
-  if(!byId('groups',attG))attG=(db.groups.find(g=>hasDay(g,WD[new Date().getDay()]))||db.groups[0]).id;
-  const g=byId('groups',attG),st=db.students.filter(s=>s.groupId===attG),rec=db.attendance[attG+'|'+attD]||{};
-  const p=st.filter(s=>rec[s.id]==='p').length,a=st.filter(s=>rec[s.id]==='a').length,n=st.length||1;
-  const wd=WD[new Date(attD+'T12:00').getDay()],off=!hasDay(g,wd);
-  $v(`${head('Посещаемость','Нажмите на карточку: пришёл → отсутствует → не отмечен')}
-  <div class="toolbar"><div class="seg">${db.groups.map(x=>`<button class="${x.id===attG?'on':''}" onclick="attG='${x.id}';render()">${esc(x.name)}</button>`).join('')}</div>
-  <input class="input" type="date" value="${attD}" max="${today()}" onchange="attD=this.value||today();render()">${st.length?`<button class="btn" onclick="markAll()">${ic('check')}Все пришли</button>`:''}</div>
-  ${off?`<div class="card" style="margin-bottom:16px;padding:14px 18px;background:var(--amber-s);border-color:#F1DC9E;color:#7A5200;font-weight:600">${ic('alert',16)} По расписанию у группы нет занятия в ${WD_FULL[new Date(attD+'T12:00').getDay()]} (${parseDays(g.days).join(', ')}). Отметить всё равно можно.</div>`:''}
-  <div class="card" style="margin-bottom:16px;padding:18px 22px"><div class="att-stats"><div><b>${p}</b> <span style="color:var(--muted)">пришли</span></div><div><b style="color:var(--coral)">${a}</b> <span style="color:var(--muted)">отсутствуют</span></div><div><b style="color:var(--muted)">${st.length-p-a}</b> <span style="color:var(--muted)">не отмечены</span></div></div>
-  <div class="progress"><div style="width:${p/n*100}%;background:var(--green)"></div><div style="width:${a/n*100}%;background:var(--coral)"></div></div></div>
-  ${st.length?`<div class="att-grid">${st.map(s=>{const v=rec[s.id];const miss=Object.entries(db.attendance).filter(([k,r])=>k.startsWith(attG+'|'+attD.slice(0,7))&&r[s.id]==='a').length;
-  return `<button class="att ${v||''}" onclick="mark('${s.id}')"><div class="hd">${av(s.name,'lg')}<div style="min-width:0"><b>${esc(s.name)}</b><div style="font-size:12px;color:var(--muted)">${miss?`${miss} ${pl(miss,['пропуск','пропуска','пропусков'])} за месяц`:'без пропусков'}</div></div></div>
-  <div class="st" style="color:${v==='p'?'var(--green)':v==='a'?'var(--coral)':'var(--muted)'}"><span class="dot"></span>${v==='p'?'Пришёл':v==='a'?'Отсутствует':'Не отмечен'}</div></button>`}).join('')}</div>`:emptyState('Пусто','В группе пока нет студентов')}`);
-};
-function mark(sid){const k=attG+'|'+attD;const r=db.attendance[k]=db.attendance[k]||{};if(r[sid]==='p')r[sid]='a';else if(r[sid]==='a')delete r[sid];else r[sid]='p';save();render()}
-function markAll(){const k=attG+'|'+attD;const r=db.attendance[k]=db.attendance[k]||{};db.students.filter(s=>s.groupId===attG).forEach(s=>r[s.id]='p');save();render();toast('Все отмечены')}
+  $v(`${head('Посещаемость','Для каждого студента: пришёл, опоздал или нет. Учителя отмечают свои группы сами')}${attHTML()}`)};
 
 // ================= Payments =================
 let payM=ym();
@@ -1110,6 +1235,55 @@ function saveBrandText(){const n=document.getElementById('cn').value.trim();if(!
 function setLogo(f){readLogo(f).then(u=>{db.settings.logo=u;save();refreshBrand();toast('Логотип обновлён')},m=>toast(m))}
 function exportData(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download=`${(db.settings.name||'ustoz').replace(/[^\wа-яё-]+/gi,'_')}-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function importData(f){f&&f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.isArray(d.students)||!Array.isArray(d.groups))throw 0;db={...cleanData(d),settings:db.settings};if(planOf(me).limit&&db.students.length>planOf(me).limit)toast(`В файле ${db.students.length} студентов — больше лимита тарифа`);save();refreshBrand();toast('Данные загружены')}catch{toast('Неверный файл')}})}
+
+// ================= Teacher app =================
+let T=null;
+const TROUTES=[['lesson','check','Отметить урок'],['mygroups','layers','Мои группы']];
+const tcur=()=>{const h=location.hash.slice(1);return TROUTES.some(r=>r[0]===h)?h:'lesson'};
+async function teacherBoot(tc,session){
+  const cd=cleanData({groups:tc.groups,students:tc.students});
+  T={center:{...tc.center,logo:okLogo(tc.center.logo),color:okColor(tc.center.color),name:String(tc.center.name||''),tagline:String(tc.center.tagline||'')},
+     teacher:{name:String(tc.teacher.name||''),subject:String(tc.teacher.subject||''),login:String(tc.teacher.login||'')},groups:cd.groups,students:cd.students};
+  mode='teacher';db=null;me={id:session.user.id,email:session.user.email,name:T.teacher.name||'Учитель',teacher:true};
+  applyBrand(T.center);
+  if(T.center.status!=='active'||String(T.center.paid_until)<today())
+    return lockScreen('Кабинет центра недоступен',`Доступ к «${esc(T.center.name)}» сейчас закрыт. Обратитесь к администратору центра.`);
+  ATT={};LES={};try{await loadAtt(T.center.id)}catch{return lockScreen('Нет связи с сервером','Не удалось загрузить посещаемость. Проверьте интернет.',true)}
+  if(!TROUTES.some(r=>'#'+r[0]===location.hash))history.replaceState(null,'','#lesson');
+  teacherShell();teacherRender();
+}
+function teacherShell(){
+  const s=T.center;
+  document.getElementById('root').innerHTML=`<div class="app" id="app"><div class="navscrim" onclick="closeNav()"></div>
+  <aside><div class="brand">${markHTML(s)}<div class="t"><b>${esc(s.name)}</b><small>${esc(s.tagline||'Кабинет учителя')}</small></div><button class="btn icon ghost side-close" onclick="closeNav()" aria-label="Закрыть меню">${ic('x')}</button></div>
+    <nav id="tnav"></nav>
+    <div class="side-card"><b>${esc(T.teacher.name||'Учитель')}</b><p>${esc(T.teacher.subject||'Учитель')} · ${T.groups.length} ${pl(T.groups.length,['группа','группы','групп'])}</p></div></aside>
+  <main><div class="top"><button class="btn icon burger" onclick="openNav()" aria-label="Меню">${ic('menu')}</button>
+    <div class="mobile-brand">${markHTML(s)}<span>${esc(s.name)}</span></div><div class="spacer"></div>
+    <button class="me" onclick="teacherMenu()" aria-label="Профиль">${esc(initials(me.name))}</button></div><div id="view"></div></main></div>`}
+function teacherMenu(){openLayer(`<div class="scrim clear" onclick="closeLayer()"></div><div class="popover"><div class="who"><b>${esc(me.name)}</b><span>Логин: ${esc(T.teacher.login)}</span></div>
+  <button onclick="closeLayer();changePassword()">${ic('settings',16)}Сменить пароль</button><button onclick="logout()">${ic('logout',16)}Выйти</button></div>`)}
+function teacherRender(){
+  if(!document.getElementById('tnav'))return;closeNav();const c=tcur();
+  document.getElementById('tnav').innerHTML='<div class="navlbl">Учитель</div>'+TROUTES.map(([k,i,t])=>`<a href="#${k}" class="${c===k?'active':''}">${ic(i)}${t}</a>`).join('');
+  TV[c]()}
+const TV={};
+TV.lesson=()=>{
+  const now=new Date(),h=now.getHours(),greet=h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
+  const todayG=T.groups.filter(g=>hasDay(g,WD[now.getDay()])).sort((a,b)=>a.time.localeCompare(b.time));
+  const first=esc((T.teacher.name||'').trim().split(/\s+/)[0]||'');
+  $v(`${head(`${greet}${first?`, <em>${first}</em>`:''}`,todayG.length?`Сегодня: ${todayG.map(g=>`${esc(g.name)} в ${esc(g.time)}`).join(', ')}`:'Сегодня по расписанию занятий нет')}
+  ${T.groups.length?attHTML():emptyState('Пока нет групп','Администратор центра ещё не назначил вам группы')}`)};
+TV.mygroups=()=>{
+  const mon=ym(),n=T.students.length;
+  $v(`${head('Мои группы',`${T.groups.length} ${pl(T.groups.length,['группа','группы','групп'])} · ${n} ${pl(n,['студент','студента','студентов'])}`)}
+  ${T.groups.length?`<div class="tgroups rise">${T.groups.map(g=>{const st=T.students.filter(x=>x.groupId===g.id);
+    const rate=x=>{let ok=0,m=0;for(const[k,r]of Object.entries(ATT))if(k.startsWith(g.id+'|'+mon)&&r[x.id]){m++;if(r[x.id]!=='a')ok++}return m?Math.round(ok/m*100):null};
+    return `<div class="card tgroup"><div class="tg-head" style="background:${gColor(g)}"><div style="min-width:0"><h3>${esc(g.name)}</h3><div class="meta">${ic('clock',13)}${esc(g.time)} · ${parseDays(g.days).join(', ')||'дни не указаны'}</div></div>
+      <button class="btn sm" onclick="attG='${g.id}';attD=today();location.hash='lesson'">${ic('check',14)}Отметить</button></div>
+      <div class="rows">${st.map(x=>{const r=rate(x);return `<div class="trow">${av(x.name)}<div class="who"><div class="nm">${esc(x.name)}</div>${x.phone.replace(/[^\d]/g,'').length>4?`<a class="mt" href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}">${ic('phone',12)}${esc(x.phone)}</a>`:''}</div>
+        ${r===null?'<span class="chip c-plain">нет отметок</span>':`<span class="chip ${r>=80?'c-green':r>=50?'c-amber':'c-coral'}" title="Посещаемость в этом месяце">${r}%</span>`}</div>`}).join('')||'<p style="color:var(--muted);padding:10px 0">В группе пока нет студентов</p>'}</div></div>`}).join('')}</div>`
+  :emptyState('Пока нет групп','Администратор центра ещё не назначил вам группы')}`)};
 
 // ================= Platform owner (super-admin) =================
 const OROUTES=[['dashboard','home','Обзор'],['centers','layers','Центры'],['plans','wallet','Тарифы'],['settings','settings','Настройки']];
