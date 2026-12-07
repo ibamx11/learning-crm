@@ -5,10 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141519">
 <title>Ustoz — CRM для учебных центров</title>
-<link id="favicon" rel="icon" href="data:,">
+<meta name="description" content="CRM для учебных центров и курсов в Узбекистане: студенты, группы, оплаты Click/Payme/Uzum, посещаемость, должники и заявки — под вашим логотипом и цветами.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ustoz — CRM для учебных центров">
+<meta property="og:description" content="Студенты, группы, оплаты, посещаемость и заявки — в одном месте, под вашим брендом.">
+<meta property="og:image" content="/icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ustoz">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.svg">
+<link id="favicon" rel="icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/vendor/supabase-js-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
 <style>
 :root{
   --paper:#F3EFE6;--surface:#FFFDF8;--ink:#141519;--muted:#7A766D;--line:#E5DFD2;
@@ -48,6 +57,12 @@ aside nav a.active .cnt{background:var(--ink);color:#fff}
 .side-card{margin-top:auto;background:#1E1F25;border-radius:18px;padding:16px;color:#d9d6cd;position:relative;overflow:hidden;flex-shrink:0}
 .side-card::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;background:var(--lime);filter:blur(45px);opacity:.35;right:-40px;top:-40px}
 .side-card b{font-family:var(--serif);font-size:20px;font-weight:400;color:#fff;display:block;line-height:1.1;position:relative}
+.support{margin-top:16px;padding:14px 16px;border:1px dashed var(--line);border-radius:14px;text-align:left}
+.support b{font-size:13px;display:block;margin-bottom:8px}
+.support .links{display:flex;gap:8px;flex-wrap:wrap}
+.side-card .renew{position:relative;margin-top:10px;background:var(--lime);color:var(--on-lime);border:0;border-radius:10px;padding:7px 12px;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit}
+.paylist{margin-top:14px;max-height:220px;overflow:auto;text-align:left}
+.paylist div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
 .side-card p{font-size:12px;color:#99968D;margin:8px 0 0;position:relative}
 .side-card kbd{font-family:var(--sans);font-size:11px;color:var(--ink);background:var(--lime);border-radius:5px;padding:0 5px;font-weight:700}
 .navscrim{display:none}
@@ -485,6 +500,14 @@ const IMP='ustoz_impersonate'; // sessionStorage: id of the center the platform 
 let PLANS=[{id:'trial',name:'Пробный',price:0,limit:30,days:14},{id:'start',name:'Старт',price:199000,limit:100,days:30},{id:'pro',name:'Про',price:399000,limit:0,days:30}];
 const plans=()=>PLANS;
 async function loadPlans(){const{data}=await sb.from('plans').select('*').order('sort');if(data?.length)PLANS=data.map(p=>({id:p.id,name:p.name,price:p.price,limit:p.student_limit,days:p.days}))}
+let SUP={support_name:'Поддержка Ustoz',support_phone:'',support_telegram:'',payment_info:''};
+async function loadSupport(){const{data}=await sb.from('platform_settings').select('*').maybeSingle();if(data)SUP=data}
+const tgOk=t=>/^[A-Za-z0-9_]{3,40}$/.test(t||'');
+function supportHTML(){
+  const ph=String(SUP.support_phone||'').trim(),tg=tgOk(SUP.support_telegram)?SUP.support_telegram:'';
+  if(!ph&&!tg)return '';
+  return `<div class="support"><b>${esc(SUP.support_name||'Поддержка Ustoz')}</b><div class="links">${tg?`<a class="btn sm" href="https://t.me/${tg}" target="_blank" rel="noopener">${ic('send',14)}@${esc(tg)}</a>`:''}${ph?`<a class="btn sm" href="tel:${esc(ph.replace(/[^\d+]/g,''))}">${ic('phone',14)}${esc(ph)}</a>`:''}</div></div>`}
+const payInfoHTML=()=>SUP.payment_info?`<div class="note" style="white-space:pre-line;text-align:left;margin:14px 0 0">${esc(SUP.payment_info)}</div>`:'';
 const planOf=a=>plans().find(p=>p.id===a?.plan)||plans()[0];
 const addDays=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return iso(x)};
 const daysLeft=a=>Math.round((new Date(a.paidUntil+'T12:00')-new Date(today()+'T12:00'))/864e5);
@@ -525,7 +548,7 @@ async function flush(){
     const{data,error}=await sb.from('centers').update({data:dataOf(db),name:s.name,tagline:s.tagline,logo:s.logo,color:s.color,onboarded:!!s.onboarded})
       .eq('id',me.centerId).eq('updated_at',me.updatedAt).select('updated_at');
     if(error){
-      if(String(error.message).includes('STUDENT_LIMIT')){const m=`На тарифе «${esc(planOf(me).name)}» можно вести до ${planOf(me).limit} студентов. Перейдите на тариф выше — напишите в поддержку Ustoz.`;setTimeout(()=>boot().then(()=>ask('Лимит тарифа',m,'Понятно',null,false)),50)}
+      if(String(error.message).includes('STUDENT_LIMIT')){const m=`На тарифе «${esc(planOf(me).name)}» можно вести до ${planOf(me).limit} студентов. Перейдите на тариф выше — свяжитесь с поддержкой.${supportHTML()}`;setTimeout(()=>boot().then(()=>ask('Лимит тарифа',m,'Понятно',null,false)),50)}
       else if(!error.code){dirty=true;toast('Не удалось сохранить — проверьте интернет. Повторим через 5 секунд');setTimeout(save,5000)}
       else{toast('Не удалось сохранить: '+error.message);setTimeout(boot,50)}
       return}
@@ -658,19 +681,19 @@ async function boot(){
   if(!session){me=null;db=null;sessionStorage.removeItem(IMP);applyBrand(null);return authView(authMode)}
   loading();
   const imp=sessionStorage.getItem(IMP);
-  const[{data:rows,error}]=await Promise.all([imp?sb.from('centers').select('*').eq('id',imp):sb.from('centers').select('*').eq('owner_id',session.user.id),loadPlans()]);
+  const[{data:rows,error}]=await Promise.all([imp?sb.from('centers').select('*').eq('id',imp):sb.from('centers').select('*').eq('owner_id',session.user.id),loadPlans(),loadSupport()]);
   if(seq!==bootSeq)return;
   if(error){me=null;db=null;return lockScreen('Нет связи с сервером','Не удалось загрузить кабинет. Проверьте интернет и попробуйте ещё раз.',true)}
   const r=rows?.[0];
   if(!r&&!imp){const{data:adm}=await sb.rpc('is_platform_admin');if(seq!==bootSeq)return;
     if(adm){history.replaceState(null,'','#owner');return ownerBoot()}} // the platform owner has no center of their own
   if(!r){me={id:session.user.id,email:session.user.email,name:session.user.user_metadata?.name||''};db=null;applyBrand(null);
-    return lockScreen('Кабинет не найден','Для этого аккаунта нет учебного центра — возможно, его удалил владелец платформы. Напишите в поддержку Ustoz.')}
+    return lockScreen('Кабинет не найден','Для этого аккаунта нет учебного центра — возможно, его удалил владелец платформы.')}
   me=rowToMe(r,session.user);db=rowToDb(r);
   applyBrand(db.settings);
   if(!imp){
-    if(me.status==='blocked')return lockScreen('Доступ приостановлен','Кабинет временно заблокирован владельцем платформы. Свяжитесь с поддержкой Ustoz — ваши данные сохранены.');
-    if(daysLeft(me)<0)return lockScreen('Подписка закончилась',`Тариф «${esc(planOf(me).name)}» закончился ${fmtDate(me.paidUntil)}. Продлите подписку, чтобы продолжить работу — все данные сохранены.`);
+    if(me.status==='blocked')return lockScreen('Доступ приостановлен','Кабинет временно заблокирован владельцем платформы. Свяжитесь с поддержкой — ваши данные сохранены.');
+    if(daysLeft(me)<0)return lockScreen('Подписка закончилась',`Тариф «${esc(planOf(me).name)}» закончился ${fmtDate(me.paidUntil)}. Продлите подписку, чтобы продолжить работу — все данные сохранены.${payInfoHTML()}`);
   }
   if(authWelcome){authWelcome=false;toast('Почта подтверждена — добро пожаловать!')}
   if(/access_token=/.test(location.hash))history.replaceState(null,'',location.pathname+'#dashboard');
@@ -751,7 +774,7 @@ async function logout(){
 }
 function lockScreen(title,text,retry){
   document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line)">${markHTML(db?.settings||{name:'u'})}
-  <h2>${title}</h2><p>${text}</p><div style="display:flex;gap:10px;flex-wrap:wrap">${retry?`<button class="btn" style="flex:1" onclick="boot()">Повторить</button>`:''}<button class="btn ink" style="flex:1" onclick="logout()">${ic(isImp()?'back':'logout',16)}${isImp()?'В админку':'Выйти'}</button></div>
+  <h2>${title}</h2><p>${text}</p>${retry?'':supportHTML()}<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">${retry?`<button class="btn" style="flex:1" onclick="boot()">Повторить</button>`:''}<button class="btn ink" style="flex:1" onclick="logout()">${ic(isImp()?'back':'logout',16)}${isImp()?'В админку':'Выйти'}</button></div>
   ${me?.email?`<div class="note">Кабинет: <b>${esc(db?.settings?.name||me.email)}</b> · ${esc(me.email)}</div>`:''}</div></div>`}
 // Password recovery link from email: ask for a new password
 sb?.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(newPasswordView,0)});
@@ -817,7 +840,7 @@ function shell(){
   <div class="navscrim" onclick="closeNav()"></div>
   <aside><div class="brand">${markHTML(s)}<div class="t"><b>${esc(s.name)}</b><small>${esc(s.tagline||'на платформе Ustoz')}</small></div><button class="btn icon ghost side-close" onclick="closeNav()" aria-label="Закрыть меню">${ic('x')}</button></div>
     <nav id="nav"></nav>
-    <div class="side-card">${(()=>{const p=planOf(me),dl=daysLeft(me);return `<b>Тариф «${esc(p.name)}»</b><p>${unlimited(me)?'Без ограничений по сроку':dl===0?'Заканчивается сегодня':dl<0?'Подписка закончилась':`Осталось ${dl} ${pl(dl,['день','дня','дней'])} · до ${fmtDate(me.paidUntil)}`}</p>`})()}<p>Быстрый поиск — <kbd>Ctrl K</kbd></p></div></aside>
+    <div class="side-card">${(()=>{const p=planOf(me),dl=daysLeft(me);return `<b>Тариф «${esc(p.name)}»</b><p>${unlimited(me)?'Без ограничений по сроку':dl===0?'Заканчивается сегодня':dl<0?'Подписка закончилась':`Осталось ${dl} ${pl(dl,['день','дня','дней'])} · до ${fmtDate(me.paidUntil)}`}</p>${isDemo()||unlimited(me)?'':'<button class="renew" onclick="renewDialog()">Продлить подписку</button>'}`})()}<p>Быстрый поиск — <kbd>Ctrl K</kbd></p></div></aside>
   <main>${isDemo()?`<div class="imp">${ic('sparkle',16)}<span>Демо-режим: изменения не сохраняются</span><button class="btn sm" onclick="authMode='signup';logout()">Создать свой центр</button></div>`:''}${isImp()?`<div class="imp">${ic('settings',16)}<span>Режим владельца: вы в кабинете «${esc(s.name||me.email)}»</span><button class="btn sm" onclick="logout()">${ic('back',14)}В админку</button></div>`:''}<div class="top">
     <button class="btn icon burger" onclick="openNav()" aria-label="Меню">${ic('menu')}</button>
     <div class="mobile-brand">${markHTML(s)}<span>${esc(s.name)}</span></div>
@@ -827,6 +850,16 @@ function shell(){
     <button class="me" onclick="profileMenu()" aria-label="Профиль">${esc(initials(me.name))}</button>
   </div><div id="view"></div></main></div>`;
 }
+async function renewDialog(){
+  const p=planOf(me);
+  openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="dialog" role="dialog"><h2>Подписка</h2>
+  <p>Сейчас: тариф «${esc(p.name)}»${p.limit?`, до ${p.limit} студентов`:''} · ${daysLeft(me)<0?'закончилась':'до '+fmtDate(me.paidUntil)}</p>
+  <div class="paylist" style="max-height:none">${plans().filter(x=>x.price).map(x=>`<div><span>${esc(x.name)} · ${x.limit?`до ${x.limit} студентов`:'без лимита'}</span><b>${fmt(x.price)}/мес</b></div>`).join('')}</div>
+  ${payInfoHTML()||'<p style="margin-top:14px">Чтобы продлить подписку или сменить тариф, свяжитесь с поддержкой — после оплаты срок продлят.</p>'}${supportHTML()}
+  <div id="myPays"></div><div class="row" style="margin-top:16px"><button class="btn ink" onclick="closeLayer()">Понятно</button></div></div>`);
+  const{data}=await sb.from('subscription_payments').select('amount,plan,paid_until,created_at').order('created_at',{ascending:false}).limit(12);
+  const el=document.getElementById('myPays');
+  if(el&&data?.length)el.innerHTML=`<div class="eyebrow" style="margin-top:18px">История оплат</div><div class="paylist">${data.map(x=>`<div><span>${fmtDate(String(x.created_at).slice(0,10))} · ${esc(plans().find(p=>p.id===x.plan)?.name||x.plan)}</span><b>${fmt(x.amount)}</b></div>`).join('')}</div>`}
 function openNav(){document.getElementById('app')?.classList.add('nav-open');document.body.classList.add('lock')}
 function closeNav(){const a=document.getElementById('app');if(a?.classList.contains('nav-open')){a.classList.remove('nav-open');document.body.classList.remove('lock')}}
 function profileMenu(){openLayer(`<div class="scrim clear" onclick="closeLayer()"></div><div class="popover"><div class="who"><b>${esc(me.name)}</b><span>${esc(me.id==='demo'?'Демо-аккаунт':me.email)}</span></div>
@@ -939,7 +972,7 @@ V.students=()=>{
   ${db.groups.length?`<div class="seg"><button class="${!stG?'on':''}" onclick="stG='';render()">Все</button>${db.groups.map(g=>`<button class="${g.id===stG?'on':''}" onclick="stG='${g.id}';render()">${esc(g.name)}</button>`).join('')}</div>`:''}</div>
   <div id="stl">${stList()}</div>`);
 };
-function limitOk(){const p=planOf(me);if(p.limit&&db.students.length>=p.limit){ask('Лимит тарифа',`На тарифе «${esc(p.name)}» можно вести до ${p.limit} студентов. Чтобы добавить больше, перейдите на тариф выше — напишите в поддержку Ustoz.`,'Понятно',null,false);return false}return true}
+function limitOk(){const p=planOf(me);if(p.limit&&db.students.length>=p.limit){ask('Лимит тарифа',`На тарифе «${esc(p.name)}» можно вести до ${p.limit} студентов. Чтобы добавить больше, перейдите на тариф выше.${supportHTML()}${payInfoHTML()}`,'Понятно',null,false);return false}return true}
 function editStudent(id){if(!id&&!limitOk())return;const s=id?byId('students',id):{};drawer(id?'Студент':'Новый студент',id?'Изменение данных':'Добавьте ученика и сразу запишите в группу',[{k:'name',l:'ФИО',req:1},{k:'phone',l:'Телефон',type:'tel',def:'+998 '},{k:'groupId',l:'Группа',type:'select',opts:groupOpts()},{k:'joined',l:'Дата записи',type:'date',def:today()},{k:'note',l:'Заметка',type:'textarea'}],d=>{id?Object.assign(s,d):db.students.push({id:uid(),...d});return id?'Студент обновлён':`${d.name} добавлен(а)`},s)}
 
 // ================= Groups =================
@@ -1058,13 +1091,20 @@ V.settings=()=>{
       <button class="btn ink" onclick="saveBrandText()">Сохранить</button></div>
     <div class="card s5"><div class="eyebrow">${ic('cap',14)}Аккаунт</div>
       <div style="display:flex;align-items:center;gap:12px;margin:16px 0 18px"><div class="me" style="cursor:default">${esc(initials(me.name))}</div><div style="min-width:0"><b>${esc(me.name)}</b><div style="color:var(--muted);font-size:13px;word-break:break-all">${esc(me.id==='demo'?'Демо-аккаунт':me.email)}</div></div></div>
-      <button class="btn" onclick="logout()">${ic('logout',16)}Выйти</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${isDemo()||isImp()?'':`<button class="btn" onclick="changePassword()">${ic('settings',16)}Сменить пароль</button>`}<button class="btn" onclick="logout()">${ic('logout',16)}Выйти</button></div>
       <div class="eyebrow" style="margin-top:26px">${ic('file',14)}Данные</div><p style="color:var(--muted);font-size:13px">Данные хранятся на сервере Ustoz и доступны с любого устройства. Копию можно скачать файлом.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportData()">${ic('down',16)}Скачать копию</button><label class="btn">${ic('upload',16)}Загрузить<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" onclick="ask('Загрузить демо?','Текущие студенты, группы и платежи будут заменены демо-данными. Бренд сохранится.','Заменить',()=>{db={...seed(),settings:db.settings};save();render();toast('Демо-данные загружены')})">${ic('sparkle',16)}Демо-данные</button>
       <button class="btn danger" onclick="ask('Очистить всё?','Все студенты, группы, учителя, платежи и заявки будут удалены без возможности восстановления. Бренд сохранится.','Очистить',()=>{db={...emptyData(),settings:db.settings};save();render();toast('Данные очищены')})">${ic('trash',16)}Очистить</button></div></div>
   </div>`);
 };
+function changePassword(){
+  drawer('Смена пароля','Пароль для входа в кабинет',[{k:'old',l:'Текущий пароль',type:'password',req:1},{k:'p1',l:'Новый пароль (минимум 8 символов)',type:'password',req:1},{k:'p2',l:'Повторите новый пароль',type:'password',req:1}],
+  async d=>{const e=t=>{document.getElementById('ferr').textContent=t;return false};
+    if(d.p1.length<8)return e('Новый пароль должен быть не короче 8 символов');if(d.p1!==d.p2)return e('Пароли не совпадают');
+    const{error:e1}=await sb.auth.signInWithPassword({email:me.email,password:d.old});if(e1)return e('Текущий пароль неверный');
+    const{error:e2}=await sb.auth.updateUser({password:d.p1});if(e2)return e(authErr(e2.message));
+    return 'Пароль изменён'})}
 function refreshBrand(){applyBrand(db.settings);shell();render()}
 function saveBrandText(){const n=document.getElementById('cn').value.trim();if(!n){toast('Название не может быть пустым');return}db.settings.name=n;db.settings.tagline=document.getElementById('ct').value.trim();save();refreshBrand();toast('Бренд обновлён')}
 function setLogo(f){readLogo(f).then(u=>{db.settings.logo=u;save();refreshBrand();toast('Логотип обновлён')},m=>toast(m))}
@@ -1075,7 +1115,9 @@ function importData(f){f&&f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.
 const OROUTES=[['dashboard','home','Обзор'],['centers','layers','Центры'],['plans','wallet','Тарифы'],['settings','settings','Настройки']];
 const ocur=()=>{const r=location.hash.split('/')[1];return OROUTES.some(x=>x[0]===r)?r:'dashboard'};
 let OC=[],ownerUser=null;
-async function loadCenters(){const{data,error}=await sb.from('centers').select('*');if(error)throw error;OC=data||[]}
+let OP=[];
+async function loadCenters(){const[c,p]=await Promise.all([sb.from('centers').select('*'),sb.from('subscription_payments').select('*').order('created_at',{ascending:false}).limit(1000)]);
+  if(c.error)throw c.error;OC=c.data||[];OP=p.data||[]}
 async function ownerBoot(){
   await flush();
   mode='owner';me=null;db=null;sessionStorage.removeItem(IMP);applyBrand(null);document.title='Ustoz Admin';
@@ -1088,7 +1130,7 @@ async function ownerBoot(){
   const{data:isAdmin}=await sb.rpc('is_platform_admin');
   if(seq!==bootSeq)return;
   if(!isAdmin){const{data:has}=await sb.rpc('platform_has_owner');if(seq!==bootSeq)return;return ownerAuth(has?'denied':'claim')}
-  try{await Promise.all([loadCenters(),loadPlans()])}catch{return ownerAuth('error')}
+  try{await Promise.all([loadCenters(),loadPlans(),loadSupport()])}catch{return ownerAuth('error')}
   if(seq!==bootSeq)return;
   ownerShell();ownerRender();
 }
@@ -1155,6 +1197,7 @@ OV.dashboard=()=>{
   const sign=months.map(([k])=>cs.filter(x=>(x.a.created||'').slice(0,7)===k).length),smax=Math.max(1,...sign);
   const soon=cs.filter(x=>!unlimited(x.a)&&x.a.status!=='blocked'&&daysLeft(x.a)<=7).sort((a,b)=>daysLeft(a.a)-daysLeft(b.a));
   const students=cs.reduce((s,x)=>s+x.students,0),turnover=cs.reduce((s,x)=>s+x.income,0);
+  const recv=OP.filter(p=>ym(String(p.created_at).slice(0,10))===ym()).reduce((a,p)=>a+ +p.amount,0),recvN=OP.filter(p=>ym(String(p.created_at).slice(0,10))===ym()).length;
   $v(`${head('Платформа <em>Ustoz</em>',`${cs.length} ${pl(cs.length,['центр','центра','центров'])} · ${students} ${pl(students,['студент','студента','студентов'])} на платформе`,`<a class="btn ink" href="#owner/centers">${ic('layers')}Все центры</a>`)}
   <div class="bento rise">
     <div class="card hero s8"><div class="blob" style="width:260px;height:260px;background:var(--lime);opacity:.18;right:-60px;top:-90px"></div>
@@ -1164,7 +1207,8 @@ OV.dashboard=()=>{
     <div class="card s4"><div class="eyebrow">${ic('cap',14)}Студентов на платформе</div><div class="big" data-count="${students}">0</div><div style="color:var(--muted);font-size:12.5px;margin-top:10px">в ${cs.reduce((s,x)=>s+x.groups,0)} группах всех центров</div></div>
     <div class="card accent-card s4"><div class="eyebrow">${ic('wallet',14)}Оборот центров · ${MONTHS[now.getMonth()]}</div><div class="big"><span data-count="${turnover}">0</span><small style="color:inherit;opacity:.6">сум</small></div><div style="font-size:12.5px;margin-top:10px;opacity:.7">оплаты студентов во всех центрах</div></div>
     <div class="card s4"><div class="eyebrow">${ic('up',14)}Регистрации</div><div class="bars6">${months.map(([,l],i)=>`<div><b>${sign[i]}</b><i style="height:${sign[i]/smax*100}px;${i===5?'background:var(--lime)':''}"></i>${l}</div>`).join('')}</div></div>
-    <div class="card s12"><div class="eyebrow">${ic('alert',14)}Требуют внимания — подписка заканчивается или истекла</div>
+    <div class="card accent-card s4"><div class="eyebrow">${ic('wallet',14)}Получено за ${MONTHS[now.getMonth()]}</div><div class="big"><span data-count="${recv}">0</span><small style="color:inherit;opacity:.6">сум</small></div><div style="font-size:12.5px;margin-top:10px;opacity:.7">${recvN} ${pl(recvN,['оплата','оплаты','оплат'])} подписок · записывается при продлении</div></div>
+    <div class="card s8"><div class="eyebrow">${ic('alert',14)}Требуют внимания — подписка заканчивается или истекла</div>
       <div class="list" style="margin-top:14px">${soon.length?soon.map(x=>{const st=cStatus(x.a);return `<div class="item" style="display:flex;flex-wrap:wrap">${markHTML(x.s)}<div class="who" style="flex:1"><div class="nm">${esc(x.s.name||'Без названия')}</div><div class="mt">${esc(x.a.email)} · ${untilText(x.a)}</div></div><span class="chip ${st[1]}">${st[0]}</span><button class="btn sm lime" onclick="manageCenter('${x.a.id}')">${ic('wallet',14)}Продлить</button></div>`}).join(''):emptyState('Всё спокойно','Ни у одного центра подписка не заканчивается в ближайшие 7 дней')}</div></div>
   </div>`);
 };
@@ -1190,7 +1234,7 @@ OV.centers=()=>{
   <div id="ocl">${ocList()}</div>`);
 };
 async function setCenter(id,patch){const a=centers().find(x=>x.a.id===id).a;
-  const{error}=await sb.rpc('admin_set_center',{p_center:id,p_plan:patch.plan??a.plan,p_paid_until:patch.paidUntil??a.paidUntil,p_status:patch.status??a.status});
+  const{error}=await sb.rpc('admin_set_center',{p_center:id,p_plan:patch.plan??a.plan,p_paid_until:patch.paidUntil??a.paidUntil,p_status:patch.status??a.status,p_amount:Math.round(+patch.amount||0),p_note:patch.note||''});
   if(error)throw new Error(error.message);await loadCenters()}
 function manageCenter(id){
   const c=centers().find(x=>x.a.id===id);if(!c)return;const a=c.a;
@@ -1198,11 +1242,18 @@ function manageCenter(id){
     {k:'plan',l:'Тариф',type:'select',opts:plans().map(p=>[p.id,`${p.name} · ${p.price?fmt(p.price)+'/мес':'бесплатно'}`])},
     {k:'months',l:'Продлить на',type:'select',opts:[['0','— не продлевать —'],['1','1 месяц'],['3','3 месяца'],['6','6 месяцев'],['12','12 месяцев']]},
     {k:'paidUntil',l:'Или указать дату окончания вручную',type:'date',req:1},
+    {k:'amount',l:'Получено оплаты, сум (0 — без оплаты)',type:'number'},
+    {k:'note',l:'Комментарий к оплате',def:''},
     {k:'status',l:'Доступ',type:'select',opts:[['active','Открыт'],['blocked','Заблокирован']]}],
     async d=>{const pu=d.paidUntil; // the date field already includes the chosen extension
-      await setCenter(id,{plan:d.plan,paidUntil:pu,status:d.status});return pu!==a.paidUntil?`Подписка до ${fmtDate(pu)}`:'Изменения сохранены'},
-    {plan:a.plan,months:'1',paidUntil:a.paidUntil,status:a.status});
-  form.querySelector('#f_months').onchange=e=>{const m=+e.target.value;const pu=a.paidUntil>today()?a.paidUntil:today();form.querySelector('#f_paidUntil').value=m?addDays(pu,30*m):a.paidUntil};
+      await setCenter(id,{plan:d.plan,paidUntil:pu,status:d.status,amount:d.amount,note:d.note});
+      return d.amount?`Оплата ${fmt(d.amount)} записана · до ${fmtDate(pu)}`:pu!==a.paidUntil?`Подписка до ${fmtDate(pu)}`:'Изменения сохранены'},
+    {plan:a.plan,months:'1',paidUntil:a.paidUntil,status:a.status,amount:0});
+  const hist=OP.filter(p=>p.center_id===id);
+  if(hist.length)document.querySelector('.drawer .hint').insertAdjacentHTML('beforeend',`<div class="paylist">${hist.slice(0,6).map(p=>`<div><span>${fmtDate(String(p.created_at).slice(0,10))} · ${esc(plans().find(x=>x.id===p.plan)?.name||p.plan)}</span><b>${fmt(p.amount)}</b></div>`).join('')}</div>`);
+  const syncAmt=()=>{const m=+form.querySelector('#f_months').value,pr=plans().find(p=>p.id===form.querySelector('#f_plan').value)?.price||0;form.querySelector('#f_amount').value=m*pr};
+  form.querySelector('#f_plan').addEventListener('change',syncAmt);
+  form.querySelector('#f_months').onchange=e=>{const m=+e.target.value;const pu=a.paidUntil>today()?a.paidUntil:today();form.querySelector('#f_paidUntil').value=m?addDays(pu,30*m):a.paidUntil;syncAmt()};
   form.querySelector('#f_months').dispatchEvent(new Event('change'));
 }
 function toggleBlock(id){const c=centers().find(x=>x.a.id===id);if(!c)return;const a=c.a,n=c.s.name||a.email;
@@ -1210,8 +1261,8 @@ function toggleBlock(id){const c=centers().find(x=>x.a.id===id);if(!c)return;con
   if(a.status==='blocked')return run('active');
   ask('Заблокировать центр?',`«${esc(n)}» не сможет войти в кабинет, пока вы не разблокируете его. Данные сохранятся.`,'Заблокировать',()=>run('blocked'))}
 function deleteCenter(id){const c=centers().find(x=>x.a.id===id);if(!c)return;const a=c.a,n=c.s.name||a.email;
-  ask('Удалить центр навсегда?',`Кабинет «${esc(n)}» (${esc(a.email)}) и все его данные — студенты, группы, платежи — будут удалены без возможности восстановления.`,'Удалить навсегда',async()=>{
-    const{error}=await sb.from('centers').delete().eq('id',id);if(error)return toast('Ошибка: '+error.message);
+  ask('Удалить центр навсегда?',`Кабинет «${esc(n)}» (${esc(a.email)}) , его вход и все данные — студенты, группы, платежи — будут удалены без возможности восстановления. История оплат подписки сохранится.`,'Удалить навсегда',async()=>{
+    const{error}=await sb.rpc('admin_delete_center',{p_center:id});if(error)return toast('Ошибка: '+error.message);
     await ownerReload();toast('Центр удалён')})}
 function impersonate(id){sessionStorage.setItem(IMP,id);mode='app';history.replaceState(null,'','#dashboard');boot()}
 
@@ -1243,7 +1294,28 @@ OV.settings=()=>{
     <button class="btn" onclick="exportPlatform()">${ic('down',16)}Скачать копию платформы</button>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px">${[['Центров',cs.length],['Студентов',cs.reduce((s,x)=>s+x.students,0)],['Тарифов',plans().length]].map(([l,v])=>`<div style="background:var(--paper);border-radius:14px;padding:12px 16px;flex:1;min-width:100px"><div style="font-size:12px;color:var(--muted);font-weight:700">${l}</div><div style="font-size:22px;font-weight:800">${v}</div></div>`).join('')}</div>
     <button class="btn" style="margin-top:14px" onclick="ownerReload();toast('Обновлено')">${ic('up',16)}Обновить данные</button>
-    <button class="btn" style="margin-top:14px" onclick="ownerLogout()">${ic('logout',16)}Выйти из админки</button></div></div>`);
+    <button class="btn" style="margin-top:14px" onclick="ownerLogout()">${ic('logout',16)}Выйти из админки</button></div>
+  <div class="card s6"><div class="eyebrow">${ic('phone',14)}Контакты поддержки</div><p style="color:var(--muted);font-size:13px">Центры видят их, когда подписка заканчивается, при блокировке и в окне «Продлить подписку».</p>
+    <form id="osup" novalidate><div class="field"><label class="l">Название</label><input class="input" name="support_name" maxlength="80" value="${esc(SUP.support_name)}"></div>
+    <div class="field"><label class="l">Телефон</label><input class="input" name="support_phone" maxlength="40" inputmode="tel" placeholder="+998 90 123 45 67" value="${esc(SUP.support_phone)}"></div>
+    <div class="field"><label class="l">Telegram (без @)</label><input class="input" name="support_telegram" maxlength="40" placeholder="ustoz_support" value="${esc(SUP.support_telegram)}"></div>
+    <div class="field"><label class="l">Как оплатить подписку</label><textarea class="input" name="payment_info" rows="3" maxlength="500" placeholder="Например: Click/Payme на номер +998…, или перевод на карту 8600…">${esc(SUP.payment_info)}</textarea></div>
+    <div id="osuperr" style="color:var(--coral);font-weight:600;font-size:13px;min-height:18px;margin-bottom:8px"></div><button class="btn ink">Сохранить контакты</button></form></div>
+  <div class="card s6"><div class="eyebrow">${ic('file',14)}Журнал действий</div><div id="olog" class="paylist" style="max-height:420px"><p style="color:var(--muted)">Загружаем…</p></div></div></div>`);
+  document.getElementById('osup').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const err=t=>document.getElementById('osuperr').textContent=t;
+    f.support_telegram=String(f.support_telegram||'').trim().replace(/^@/,'').replace(/^https?:\/\/t\.me\//,'');
+    if(f.support_telegram&&!tgOk(f.support_telegram))return err('Telegram: только латиница, цифры и _');
+    const{error}=await sb.from('platform_settings').update({support_name:String(f.support_name).trim()||'Поддержка Ustoz',support_phone:String(f.support_phone).trim(),support_telegram:f.support_telegram,payment_info:String(f.payment_info).trim(),updated_at:new Date().toISOString()}).eq('id',1);
+    if(error)return err('Ошибка: '+error.message);await loadSupport();err('');toast('Контакты сохранены')};
+  sb.from('admin_log').select('*').order('created_at',{ascending:false}).limit(40).then(({data})=>{const el=document.getElementById('olog');if(!el)return;
+    const st={active:'открыт',blocked:'заблокирован'},pn=id=>plans().find(p=>p.id===id)?.name||id;
+    el.innerHTML=data?.length?data.map(x=>{const d=x.details||{},ch=[];
+      if(x.action==='delete_center')ch.push('удалён'+(d.students?`, ${d.students} студ.`:''));
+      else{if(d.plan&&d.plan[0]!==d.plan[1])ch.push(`тариф ${esc(pn(d.plan[0]))} → ${esc(pn(d.plan[1]))}`);
+        if(d.paid_until&&d.paid_until[0]!==d.paid_until[1])ch.push(`до ${fmtDate(d.paid_until[1])}`);
+        if(d.status&&d.status[0]!==d.status[1])ch.push(st[d.status[1]]||'');
+        if(d.amount)ch.push('оплата '+fmt(d.amount));}
+      return `<div><span><b style="font-size:13px;display:inline;margin:0">${esc(x.center_name||'Без названия')}</b> · ${ch.join(', ')||'без изменений'}</span><span style="color:var(--muted);white-space:nowrap">${fmtDate(String(x.created_at).slice(0,10))}</span></div>`}).join(''):'<p style="color:var(--muted)">Пока пусто</p>'});
   document.getElementById('opw').onsubmit=async e=>{e.preventDefault();const f=e.target,err=t=>document.getElementById('operr').textContent=t;
     if(f.p1.value.length<8)return err('Новый пароль должен быть не короче 8 символов');if(f.p1.value!==f.p2.value)return err('Пароли не совпадают');
     const btn=f.querySelector('button');btn.disabled=true;
@@ -1251,7 +1323,7 @@ OV.settings=()=>{
       const{error:e2}=await sb.auth.updateUser({password:f.p1.value});if(e2)return err(authErr(e2.message));
       f.reset();err('');toast('Пароль изменён')}finally{btn.disabled=false}};
 };
-function exportPlatform(){const out={exported:today(),plans:plans(),centers:OC};
+function exportPlatform(){const out={exported:today(),plans:plans(),support:SUP,subscription_payments:OP,centers:OC};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download=`ustoz-platform-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 
 // ================= Command palette =================
