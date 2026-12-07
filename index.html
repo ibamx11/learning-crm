@@ -259,6 +259,21 @@ input[type=date],input[type=month],input[type=time]{min-height:42px}
 .trow:last-child{border-bottom:0}
 .trow .who{flex:1;min-width:0}.trow .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trow a.mt{font-size:12px;color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;gap:4px;margin-top:2px}
+.impx{overflow:auto;border:1px solid var(--line);border-radius:14px;margin:4px 0 14px;max-height:220px}
+.impx table{border-collapse:collapse;font-size:12.5px;min-width:100%}
+.impx th,.impx td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.impx th{background:var(--paper);font-weight:700;color:var(--muted);position:sticky;top:0}
+.impmap{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.impmap .field{margin-bottom:8px}
+.drop{border:2px dashed var(--line);border-radius:18px;padding:26px 18px;text-align:center;cursor:pointer;display:block;transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--ink);background:color-mix(in srgb,var(--lime) 18%,transparent)}
+.drop b{display:block;font-size:15px;margin:8px 0 4px}
+.drop small{color:var(--muted)}
+.tgon{color:#1E8E5A!important;background:color-mix(in srgb,#2AABEE 14%,transparent)!important}
+.tglink{word-break:break-all;font:600 13px/1.4 var(--sans);background:var(--paper);border-radius:12px;padding:12px 14px;margin:12px 0}
+.tgpeople{margin:0 0 16px;display:flex;flex-direction:column;gap:6px}
+.tgpeople div{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--paper);border-radius:12px;padding:8px 8px 8px 14px;font-weight:600;font-size:13.5px}
+@media(max-width:560px){.impmap{grid-template-columns:1fr}}
 .creds{background:var(--paper);border-radius:14px;padding:14px 16px;margin:14px 0;font-size:14px;text-align:left}
 .creds div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.creds b{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
 @media(max-width:560px){.tgroups{grid-template-columns:1fr}.mk{min-height:56px}}
@@ -564,7 +579,7 @@ function cleanData(d){
   return{
     teachers:arr(d.teachers).map(t=>({id:id(t.id),name:str(t.name),phone:str(t.phone,40),subject:str(t.subject,80),percent:Math.min(100,numv(t.percent))})),
     groups:arr(d.groups).map(g=>({id:id(g.id),name:str(g.name),teacherId:ref(g.teacherId),price:numv(g.price),days:str(g.days,60),time:/^\d{2}:\d{2}$/.test(g.time)?g.time:'09:00',color:Math.floor(numv(g.color))%GCOL.length,cap:Math.max(1,Math.floor(numv(g.cap))||12)})),
-    students:arr(d.students).map(x=>({id:id(x.id),name:str(x.name),phone:str(x.phone,40),groupId:ref(x.groupId),joined:date(x.joined),note:str(x.note,500)})),
+    students:arr(d.students).map(x=>({id:id(x.id),name:str(x.name),phone:str(x.phone,40),parent:str(x.parent,40),groupId:ref(x.groupId),joined:date(x.joined),note:str(x.note,500)})),
     payments:arr(d.payments).map(p=>({id:id(p.id),studentId:ref(p.studentId),amount:numv(p.amount),date:date(p.date),method:str(p.method,40)})),
     attendance:Object.fromEntries(Object.entries(att).filter(([k,r])=>/^[A-Za-z0-9_-]{1,40}\|\d{4}-\d{2}-\d{2}$/.test(k)&&r&&typeof r==='object').map(([k,r])=>{const[g,dt]=k.split('|');return[id(g)+'|'+dt,Object.fromEntries(Object.entries(r).filter(([,v])=>v==='p'||v==='a').map(([sid,v])=>[id(sid),v]))]})),
     leads:arr(d.leads).map(l=>({id:id(l.id),name:str(l.name),phone:str(l.phone,40),course:str(l.course,80),source:str(l.source,40),status:['new','contacted','trial','lost'].includes(l.status)?l.status:'new'}))};
@@ -733,7 +748,7 @@ async function boot(){
     if(daysLeft(me)<0)return lockScreen('Подписка закончилась',`Тариф «${esc(planOf(me).name)}» закончился ${fmtDate(me.paidUntil)}. Продлите подписку, чтобы продолжить работу — все данные сохранены.${payInfoHTML()}`);
   }
   ATT={};LES={};MEMBERS={};
-  try{await Promise.all([loadAtt(me.centerId),loadMembers()]);if(seq!==bootSeq)return;
+  try{await Promise.all([loadAtt(me.centerId),loadMembers(),loadTgLinks()]);if(seq!==bootSeq)return;
     if(Object.keys(db.attendance||{}).length&&await migrateLegacyAtt()){save();await loadAtt(me.centerId)}}
   catch{toast('Посещаемость не загрузилась — проверьте интернет')}
   if(authWelcome){authWelcome=false;toast('Почта подтверждена — добро пожаловать!')}
@@ -1004,20 +1019,180 @@ function stList(){
   const q=stQ.toLowerCase().trim();if(stG&&!byId('groups',stG))stG='';
   const list=db.students.filter(s=>(!q||s.name.toLowerCase().includes(q)||s.phone.replace(/\s/g,'').includes(q.replace(/\s/g,'')))&&(!stG||s.groupId===stG));
   return list.length?`<div class="thead cols-st"><span></span><span>Студент</span><span>Группа</span><span>Оплата</span><span></span></div><div class="list">${list.map(s=>{const g=groupOf(s);
-  return `<div class="item cols-st">${av(s.name,'lg')}<div class="who"><div class="nm">${esc(s.name)}</div><div class="mt">${ic('phone',12)}${esc(s.phone)}${s.note?` · ${esc(s.note)}`:''}</div><div class="mobile-only" style="margin-top:6px">${stStatus(s)}</div></div>
+  return `<div class="item cols-st">${av(s.name,'lg')}<div class="who"><div class="nm">${esc(s.name)}</div><div class="mt">${ic('phone',12)}${esc(s.phone)}${s.parent&&s.parent.replace(/\D/g,'').length>4?` · родитель ${esc(s.parent)}`:''}${s.note?` · ${esc(s.note)}`:''}</div><div class="mobile-only" style="margin-top:6px">${stStatus(s)}</div></div>
   <div class="hide-m">${g?`<span class="chip" style="background:${gColor(g)};color:#141519">${esc(g.name)}</span>`:'—'}</div><div class="hide-m">${stStatus(s)}</div>
-  <div class="acts">${g?`<button class="btn sm" onclick="addPayment('${s.id}')">${ic('wallet',14)}<span class="lbl">Оплата</span></button>`:''}<button class="btn sm ghost icon" title="Изменить" onclick="editStudent('${s.id}')">${ic('edit',15)}</button><button class="btn sm ghost icon danger" title="Удалить" onclick="confirmDel('students','${s.id}')">${ic('trash',15)}</button></div></div>`}).join('')}</div>`
-  :db.students.length?emptyState('Никого не нашли','Попробуйте другой запрос'):emptyState('Пока нет студентов','Добавьте первого студента или переведите его из заявок',`<button class="btn ink" onclick="editStudent()">${ic('plus')}Добавить студента</button>`);
+  <div class="acts">${g?`<button class="btn sm" onclick="addPayment('${s.id}')">${ic('wallet',14)}<span class="lbl">Оплата</span></button>`:''}${tgOn()?`<button class="btn sm ghost icon ${TGL[s.id]?.length?'tgon':''}" title="${TGL[s.id]?.length?'Родитель в Telegram':'Подключить родителя к Telegram'}" onclick="tgInvite('${s.id}')">${ic('send',15)}</button>`:''}<button class="btn sm ghost icon" title="Изменить" onclick="editStudent('${s.id}')">${ic('edit',15)}</button><button class="btn sm ghost icon danger" title="Удалить" onclick="confirmDel('students','${s.id}')">${ic('trash',15)}</button></div></div>`}).join('')}</div>`
+  :db.students.length?emptyState('Никого не нашли','Попробуйте другой запрос'):emptyState('Пока нет студентов','Добавьте первого студента или загрузите всех сразу из Excel — подойдёт выгрузка из другой CRM',`<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" onclick="importStart()">${ic('upload',16)}Импорт из Excel</button><button class="btn ink" onclick="editStudent()">${ic('plus')}Добавить студента</button></div>`);
 }
 V.students=()=>{
   const n=db.students.length;
-  $v(`${head('Студенты',`${n} ${pl(n,['студент','студента','студентов'])}`,`<button class="btn ink" onclick="editStudent()">${ic('plus')}Добавить студента</button>`)}
+  const linked=Object.keys(TGL).filter(id=>TGL[id].length&&byId('students',id)).length;
+  $v(`${head('Студенты',`${n} ${pl(n,['студент','студента','студентов'])}${tgOn()&&n?` · в Telegram ${linked} из ${n}`:''}`,`${tgOn()&&n?`<button class="btn" onclick="tgInviteAll()">${ic('send',16)}Ссылки родителям</button>`:''}<button class="btn" onclick="importStart()">${ic('upload',16)}Импорт</button><button class="btn ink" onclick="editStudent()">${ic('plus')}Добавить студента</button>`)}
   <div class="toolbar"><div class="searchbox">${ic('search')}<input class="input" placeholder="Имя или телефон" value="${esc(stQ)}" oninput="stQ=this.value;document.getElementById('stl').innerHTML=stList()"></div>
   ${db.groups.length?`<div class="seg"><button class="${!stG?'on':''}" onclick="stG='';render()">Все</button>${db.groups.map(g=>`<button class="${g.id===stG?'on':''}" onclick="stG='${g.id}';render()">${esc(g.name)}</button>`).join('')}</div>`:''}</div>
   <div id="stl">${stList()}</div>`);
 };
 function limitOk(){const p=planOf(me);if(p.limit&&db.students.length>=p.limit){ask('Лимит тарифа',`На тарифе «${esc(p.name)}» можно вести до ${p.limit} студентов. Чтобы добавить больше, перейдите на тариф выше.${supportHTML()}${payInfoHTML()}`,'Понятно',null,false);return false}return true}
-function editStudent(id){if(!id&&!limitOk())return;const s=id?byId('students',id):{};drawer(id?'Студент':'Новый студент',id?'Изменение данных':'Добавьте ученика и сразу запишите в группу',[{k:'name',l:'ФИО',req:1},{k:'phone',l:'Телефон',type:'tel',def:'+998 '},{k:'groupId',l:'Группа',type:'select',opts:groupOpts()},{k:'joined',l:'Дата записи',type:'date',def:today()},{k:'note',l:'Заметка',type:'textarea'}],d=>{id?Object.assign(s,d):db.students.push({id:uid(),...d});return id?'Студент обновлён':`${d.name} добавлен(а)`},s)}
+function editStudent(id){if(!id&&!limitOk())return;const s=id?byId('students',id):{};drawer(id?'Студент':'Новый студент',id?'Изменение данных':'Добавьте ученика и сразу запишите в группу',[{k:'name',l:'ФИО',req:1},{k:'phone',l:'Телефон',type:'tel',def:'+998 '},{k:'parent',l:'Телефон родителя',type:'tel',def:'+998 '},{k:'groupId',l:'Группа',type:'select',opts:groupOpts()},{k:'joined',l:'Дата записи',type:'date',def:today()},{k:'note',l:'Заметка',type:'textarea'}],d=>{id?Object.assign(s,d):db.students.push({id:uid(),...d});return id?'Студент обновлён':`${d.name} добавлен(а)`},s)}
+
+// ================= Import from Excel / CSV =================
+// Reads .xlsx without any library: an .xlsx file is a zip of XML files, and browsers can inflate zip entries themselves.
+async function readXlsx(buf){
+  const u=new Uint8Array(buf),dv=new DataView(buf),td=new TextDecoder();
+  let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('not zip');
+  const files={};let p=dv.getUint32(e+16,true);
+  for(let i=0,n=dv.getUint16(e+10,true);i<n;i++){const nl=dv.getUint16(p+28,true);
+    files[td.decode(u.subarray(p+46,p+46+nl))]={method:dv.getUint16(p+10,true),size:dv.getUint32(p+20,true),off:dv.getUint32(p+42,true)};
+    p+=46+nl+dv.getUint16(p+30,true)+dv.getUint16(p+32,true)}
+  const read=async name=>{const f=files[name];if(!f)return null;const st=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true),data=u.subarray(st,st+f.size);
+    if(f.method===0)return td.decode(data);if(f.method!==8)throw new Error('zip method');
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()};
+  const X=t=>new DOMParser().parseFromString(t,'application/xml'),tags=(el,n)=>[...el.getElementsByTagNameNS('*',n)];
+  let sheet='xl/worksheets/sheet1.xml';
+  const wb=await read('xl/workbook.xml'),rels=await read('xl/_rels/workbook.xml.rels');
+  if(wb&&rels){const first=tags(X(wb),'sheet')[0],rid=first&&[...first.attributes].find(a=>a.localName==='id')?.value;
+    const rel=tags(X(rels),'Relationship').find(r=>r.getAttribute('Id')===rid);
+    if(rel){const t=rel.getAttribute('Target');sheet=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'')}}
+  const ssx=await read('xl/sharedStrings.xml'),ss=ssx?tags(X(ssx),'si').map(si=>tags(si,'t').map(t=>t.textContent).join('')):[];
+  const sx=await read(sheet);if(!sx)throw new Error('no sheet');
+  const col=r=>{let n=0;for(const ch of (r.match(/^[A-Z]+/)||['A'])[0])n=n*26+ch.charCodeAt(0)-64;return n-1};
+  return tags(X(sx),'row').slice(0,5001).map(r=>{const row=[];
+    for(const c of tags(r,'c')){const t=c.getAttribute('t'),v=tags(c,'v')[0]?.textContent??'',ref=c.getAttribute('r');
+      row[ref?col(ref):row.length]=t==='s'?ss[+v]??'':t==='inlineStr'?tags(c,'t').map(x=>x.textContent).join(''):v}
+    return Array.from(row,x=>String(x??'').trim())})}
+function readCsv(text){
+  const first=text.split(/\r?\n/)[0]||'',delim=[';','\t',','].map(d=>[d,first.split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+    else if(ch==='"')q=true;else if(ch===delim){row.push(cell.trim());cell=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell.trim());rows.push(row);row=[];cell='';if(rows.length>5000)break}
+    else cell+=ch}
+  if(cell||row.length){row.push(cell.trim());rows.push(row)}
+  return rows}
+async function readTable(f){
+  const buf=await f.arrayBuffer(),head=new Uint8Array(buf.slice(0,4));
+  if(head[0]===0x50&&head[1]===0x4b)return readXlsx(buf);
+  if(/\.xls$/i.test(f.name))throw new Error('xls');
+  let t=new TextDecoder('utf-8').decode(buf);if(t.includes('\uFFFD'))t=new TextDecoder('windows-1251').decode(buf);
+  return readCsv(t.replace(/^\uFEFF/,''))}
+const IMPF=[['name','ФИО ученика',/фио|ф\.и\.о|ism|o.?quvchi|учени|студент|^имя|full.?name|^name|student/i],['last','Фамилия (если отдельно)',/фамил|familiya|surname|last.?name/i],
+  ['phone','Телефон ученика',/тел|telefon|phone|номер|nomer|raqam|mobil/i],['parent','Телефон родителя',/родит|ota|ona|parent|мама|папа|mother|father|vasiy/i],
+  ['group','Группа',/групп|guruh|group|класс|kurs|курс|course/i],['teacher','Учитель',/учител|препод|o.?qituvchi|ustoz|teacher|mentor/i],
+  ['price','Цена в месяц',/цена|стоим|сумм|narx|price|oplata|оплат|to.?lov|fee|тариф/i],['joined','Дата записи',/дата|sana|date|начал|start|qo.?shil/i],['note','Заметка',/коммент|замет|izoh|note|примеч/i]];
+let IMP_ROWS=null,IMP_HEAD=0;
+function importStart(){
+  openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="drawer" role="dialog"><button class="btn icon ghost x" onclick="closeLayer()" aria-label="Закрыть">${ic('x')}</button><h2>Импорт студентов</h2>
+  <div class="hint">Загрузите таблицу — студенты, группы и учителя появятся сами. Подойдёт выгрузка из LC-UP, другой CRM, Google Таблиц или ваш Excel.</div>
+  <label class="drop" id="drop">${ic('upload',26)}<b>Выберите файл</b><small>Excel (.xlsx) или CSV · можно перетащить сюда</small><input type="file" hidden accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onchange="importFile(this.files[0])"></label>
+  <div id="imperr" style="color:var(--coral);font-weight:600;font-size:13px;margin-top:12px"></div>
+  <div class="note" style="margin-top:auto;text-align:left;font-size:12.5px;color:var(--muted)">Первая строка таблицы — названия колонок: «ФИО», «Телефон», «Группа»… Если файл в старом формате .xls — откройте его в Excel и сохраните как .xlsx.</div></div>`);
+  const d=document.getElementById('drop');
+  d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
+  d.ondrop=e=>{e.preventDefault();d.classList.remove('over');importFile(e.dataTransfer.files[0])}}
+async function importFile(f){
+  const err=t=>{const el=document.getElementById('imperr');if(el)el.textContent=t};
+  if(!f)return;if(f.size>15e6)return err('Файл больше 15 МБ — разделите его на части');
+  let rows;try{rows=await readTable(f)}catch(e){return err(e.message==='xls'?'Старый формат .xls не поддерживается — сохраните файл как .xlsx или CSV':'Не удалось прочитать файл — сохраните его как .xlsx или CSV')}
+  rows=rows.filter(r=>r.some(Boolean));
+  IMP_HEAD=Math.max(0,rows.findIndex(r=>r.filter(Boolean).length>=2));
+  if(rows.length<IMP_HEAD+2)return err('В файле нет строк со студентами');
+  IMP_ROWS=rows;importMap()}
+function importMap(){
+  const hd=IMP_ROWS[IMP_HEAD],body=IMP_ROWS.slice(IMP_HEAD+1),ncol=Math.max(...IMP_ROWS.slice(IMP_HEAD,IMP_HEAD+50).map(r=>r.length));
+  const used=new Set(),auto={};
+  for(const[k,,re]of [...IMPF].sort((a,b)=>(b[0]==='parent')-(a[0]==='parent'))){const i=[...Array(ncol).keys()].find(i=>!used.has(i)&&re.test(hd[i]||''));if(i!==undefined){auto[k]=i;used.add(i)}}
+  if(auto.name===undefined&&auto.last!==undefined){auto.name=auto.last;delete auto.last}
+  const cname=i=>hd[i]||`Колонка ${i+1}`;
+  const opts=k=>`<option value="">— нет —</option>${[...Array(ncol).keys()].map(i=>`<option value="${i}" ${auto[k]===i?'selected':''}>${esc(cname(i).slice(0,40))}</option>`).join('')}`;
+  openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="drawer" role="dialog" style="width:620px"><button class="btn icon ghost x" onclick="closeLayer()" aria-label="Закрыть">${ic('x')}</button><h2>Проверьте колонки</h2>
+  <div class="hint">Нашли <b>${body.length}</b> ${pl(body.length,['строку','строки','строк'])}. Укажите, где что лежит — мы угадали, что смогли.</div>
+  <form id="impf" novalidate><div class="impmap">${IMPF.map(([k,l])=>`<div class="field"><label class="l">${l}${k==='name'?' *':''}</label><select name="${k}">${opts(k)}</select></div>`).join('')}</div>
+  <div class="eyebrow" style="margin:6px 0 8px">Первые строки</div>
+  <div class="impx"><table><tr>${[...Array(ncol).keys()].map(i=>`<th>${esc(cname(i))}</th>`).join('')}</tr>${body.slice(0,6).map(r=>`<tr>${[...Array(ncol).keys()].map(i=>`<td>${esc(r[i]||'')}</td>`).join('')}</tr>`).join('')}</table></div>
+  <div id="imperr" style="color:var(--coral);font-weight:600;font-size:13px"></div>
+  <div class="foot"><button type="button" class="btn" onclick="importStart()">Другой файл</button><button class="btn ink">Загрузить</button></div></form></div>`);
+  document.getElementById('impf').onsubmit=e=>{e.preventDefault();const m={};for(const[k,v]of new FormData(e.target))if(v!=='')m[k]=+v;
+    if(m.name===undefined)return document.getElementById('imperr').textContent='Укажите колонку с ФИО';importRun(m)}}
+const normPhone=v=>{v=String(v||'').trim();if(/^\d(\.\d+)?e\+?\d+$/i.test(v))v=BigInt(Math.round(+v)).toString();const d=v.replace(/\D/g,'');
+  const n=d.length===9?'998'+d:d.length===12&&d.startsWith('998')?d:'';
+  return n?`+${n.slice(0,3)} ${n.slice(3,5)} ${n.slice(5,8)} ${n.slice(8,10)} ${n.slice(10)}`:v.slice(0,40)};
+const normDate=v=>{v=String(v||'').trim();if(/^\d{4,5}(\.\d+)?$/.test(v)&&+v>20000&&+v<80000)return iso(new Date(Date.UTC(1899,11,30)+Math.floor(+v)*864e5));
+  let m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=v.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}
+  return today()};
+const normPrice=v=>{const n=+String(v||'').replace(/[^\d.,]/g,'').replace(/[.,](?=\d{3}(\D|$))/g,'').replace(',','.');return Number.isFinite(n)?Math.round(n):0};
+function importRun(m){
+  const body=IMP_ROWS.slice(IMP_HEAD+1),cell=(r,k)=>m[k]===undefined?'':String(r[m[k]]??'').trim();
+  const key=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
+  const tByName=new Map(db.teachers.map(t=>[key(t.name),t])),gByName=new Map(db.groups.map(g=>[key(g.name),g]));
+  const have=new Set(db.students.map(s=>key(s.name)+'|'+s.phone.replace(/\D/g,''))),names=new Set(db.students.map(s=>key(s.name)));
+  const limit=planOf(me).limit||Infinity;let added=0,skipped=0,over=0,newG=0,newT=0;
+  for(const r of body){
+    let name=cell(r,'name');const last=cell(r,'last');if(last&&!name.toLowerCase().includes(last.toLowerCase()))name=(last+' '+name).trim();
+    name=name.slice(0,200);if(!name||/^(итого|всего|jami)/i.test(name)){skipped++;continue}
+    const phone=normPhone(cell(r,'phone')),k=key(name)+'|'+phone.replace(/\D/g,'');if(have.has(k)||(!phone.replace(/\D/g,'')&&names.has(key(name)))){skipped++;continue}
+    if(db.students.length>=limit){over++;continue}
+    let groupId='';const gn=cell(r,'group').slice(0,200);
+    if(gn){let g=gByName.get(key(gn));
+      if(!g){let teacherId='';const tn=cell(r,'teacher').slice(0,200);
+        if(tn){let t=tByName.get(key(tn));if(!t){t={id:uid(),name:tn,phone:'',subject:'',percent:40};db.teachers.push(t);tByName.set(key(tn),t);newT++}teacherId=t.id}
+        g={id:uid(),name:gn,teacherId,price:normPrice(cell(r,'price')),days:'',time:'09:00',color:db.groups.length%GCOL.length,cap:12};db.groups.push(g);gByName.set(key(gn),g);newG++}
+      else if(!g.price&&cell(r,'price'))g.price=normPrice(cell(r,'price'));
+      groupId=g.id}
+    db.students.push({id:uid(),name,phone,parent:normPhone(cell(r,'parent')),groupId,joined:m.joined===undefined?today():normDate(cell(r,'joined')),note:cell(r,'note').slice(0,500)});
+    have.add(k);names.add(key(name));added++}
+  IMP_ROWS=null;save();closeLayer();render();
+  const extra=[newG&&`групп: ${newG}`,newT&&`учителей: ${newT}`,skipped&&`пропущено (повторы или пустые): ${skipped}`].filter(Boolean).join(', ');
+  ask('Импорт готов',`Добавлено студентов: <b>${added}</b>${extra?`. Создано ${extra}`:''}.${over?`<br><br><b style="color:var(--coral)">${over} не поместились в лимит тарифа «${esc(planOf(me).name)}».</b>${supportHTML()}`:''}${newG?'<br><br>Проверьте у новых групп дни, время и цену в разделе «Группы».':''}`,'Отлично',null,false)}
+
+// ================= Telegram for parents =================
+let TGL={}; // student_id -> [{chat_id,name}]
+const tgOn=()=>tgOk(SUP.tg_bot)&&!isDemo();
+async function loadTgLinks(){TGL={};if(!tgOk(SUP.tg_bot)||!me?.centerId||isDemo())return;
+  const{data}=await sb.from('tg_links').select('student_id,chat_id,name').eq('center_id',me.centerId).limit(10000);(data||[]).forEach(l=>(TGL[l.student_id]??=[]).push(l))}
+async function callTg(body){
+  if(mode==='app'&&isImp())body.center_id=me.centerId;
+  const{data,error}=await sb.functions.invoke('tg',{body});
+  if(error){let code='';try{code=(await error.context.json()).error}catch{}
+    throw new Error({BOT_OFF:'Telegram-бот ещё не подключён владельцем платформы',CENTER_INACTIVE:'Подписка центра не активна',OLD_DAY:'Сообщать родителям можно только за сегодня и вчера',
+      UNAUTHORIZED:'Сессия закончилась — войдите снова',NO_PAYMENT:'Платёж ещё не сохранился — попробуйте через пару секунд',BAD_TOKEN:'Неверный токен — скопируйте его из @BotFather целиком',
+      WEBHOOK_FAILED:'Telegram не принял настройку бота — попробуйте ещё раз',FORBIDDEN:'Нет доступа',NO_GROUP:'Группа ещё не сохранилась — попробуйте через пару секунд'}[code]||'Не получилось — проверьте интернет и попробуйте ещё раз')}
+  return data}
+const tgResult=r=>[r.sent?`отправлено: ${r.sent}`:'',r.noLink?`без Telegram: ${r.noLink}`:'',r.already?`уже сообщали: ${r.already}`:''].filter(Boolean).join(' · ')||'некому отправлять';
+function copyText(t,msg){const done=()=>toast(msg);navigator.clipboard?.writeText?navigator.clipboard.writeText(t).then(done,()=>fallbackCopy(t,done)):fallbackCopy(t,done)}
+const tgInviteText=(name,link)=>`Assalomu alaykum! ${db.settings.name}: ${name} haqidagi xabarlarni (davomat, to'lovlar) Telegramda olish uchun havolani oching va «Start» tugmasini bosing:\n${link}\n\nЗдравствуйте! Чтобы получать в Telegram сообщения о ${name} (пропуски, оплаты), откройте ссылку и нажмите «Start»:\n${link}`;
+async function tgInvite(sid){
+  const s=byId('students',sid);if(!s)return;
+  await flush();
+  const{data:code,error}=await sb.rpc('tg_code',{p_center:me.centerId,p_student:sid});
+  if(error||!/^[a-f0-9]{32}$/.test(code||''))return toast(String(error?.message).includes('NO_STUDENT')?'Студент ещё не сохранился — попробуйте через пару секунд':'Не получилось создать ссылку');
+  const link=`https://t.me/${SUP.tg_bot}?start=${code}`,people=TGL[sid]||[];
+  window._tgCopy=()=>copyText(tgInviteText(s.name,link),'Скопировано — отправьте родителю');
+  window._tgUnlink=async chat=>{const{error}=await sb.from('tg_links').delete().match({center_id:me.centerId,student_id:sid,chat_id:chat});
+    if(error)return toast('Не получилось отключить');TGL[sid]=(TGL[sid]||[]).filter(l=>String(l.chat_id)!==String(chat));tgInvite(sid);render()};
+  openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="dialog" role="dialog"><h2>Telegram родителю</h2>
+  <p style="margin-bottom:6px">Отправьте ссылку родителю <b>${esc(s.name)}</b>. Он откроет её, нажмёт «Start» — и будет получать пропуски, оплаты и напоминания о долге.</p>
+  <div class="tglink">${esc(link)}</div>
+  ${people.length?`<div class="eyebrow" style="margin-bottom:8px">Уже подключены</div><div class="tgpeople">${people.map(l=>`<div><span>${ic('send',14)} ${esc(l.name||'Без имени')}</span><button class="btn sm ghost danger" onclick="_tgUnlink('${esc(String(l.chat_id))}')">Отключить</button></div>`).join('')}</div>`:''}
+  <div class="row"><a class="btn" href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(db.settings.name+': '+s.name)}" target="_blank" rel="noopener">${ic('send',16)}Переслать</a><button class="btn ink" onclick="_tgCopy()">Скопировать</button></div></div>`)}
+async function tgInviteAll(){
+  await flush();
+  const{data,error}=await sb.rpc('tg_codes_all',{p_center:me.centerId});if(error)return toast('Не получилось создать ссылки');
+  const code=new Map((data||[]).map(r=>[r.student_id,r.code]));
+  const list=db.students.filter(s=>!TGL[s.id]?.length&&/^[a-f0-9]{32}$/.test(code.get(s.id)||''));
+  if(!list.length)return toast('Все студенты уже подключены к Telegram');
+  const txt=list.map(s=>`${s.name}${s.parent&&s.parent.replace(/\D/g,'').length>4?' — '+s.parent:''}\n${tgInviteText(s.name,`https://t.me/${SUP.tg_bot}?start=${code.get(s.id)}`)}`).join('\n\n———\n\n');
+  ask('Ссылки для родителей',`Скопируем приглашения для <b>${list.length}</b> ${pl(list.length,['студента','студентов','студентов'])}, чьи родители ещё не в Telegram. У каждого своя ссылка — отправьте её нужному родителю.`,'Скопировать',()=>copyText(txt,'Ссылки скопированы'),false)}
+async function tgDebts(){
+  const n=db.students.filter(s=>debtOf(s)>0).length,ln=db.students.filter(s=>debtOf(s)>0&&TGL[s.id]?.length).length;
+  ask('Напомнить в Telegram?',`Родители <b>${ln}</b> из ${n} должников подключены к боту — им придёт сообщение с суммой долга за этот месяц от имени «${esc(db.settings.name)}». Одному родителю — не чаще раза в день.`,'Отправить',async()=>{
+    await flush();try{toast('Telegram: '+tgResult(await callTg({action:'debts'})))}catch(e){toast(e.message)}},false)}
+async function tgAttendance(){
+  try{if(mode==='app')await flush();toast('Telegram: '+tgResult(await callTg({action:'attendance',group_id:attG,day:attD})))}catch(e){toast(e.message)}}
+async function tgPayment(pid,sid){
+  if(!tgOn()||!TGL[sid]?.length)return;
+  try{await flush();const r=await callTg({action:'payment',payment_id:pid});if(r.sent)toast('Родителю ушло сообщение в Telegram')}catch(e){toast(e.message)}}
 
 // ================= Groups =================
 V.groups=()=>{
@@ -1148,7 +1323,8 @@ function attHTML(){
   <div class="card att-head"><div class="att-stats">${[['p','пришли','var(--green)'],['l','опоздали','var(--amber)'],['a','нет','var(--coral)']].map(([k2,l,col])=>`<div><b style="color:${col}">${c[k2]}</b> <span style="color:var(--muted)">${l}</span></div>`).join('')}<div><b style="color:var(--muted)">${none}</b> <span style="color:var(--muted)">не отмечены</span></div></div>
     <div class="progress"><div style="width:${c.p/n*100}%;background:var(--green)"></div><div style="width:${c.l/n*100}%;background:var(--amber)"></div><div style="width:${c.a/n*100}%;background:var(--coral)"></div></div>
     <div class="topic"><label for="lt">Тема урока · ${fmtDay(attD)}</label><input id="lt" class="input" maxlength="300" placeholder="Например: Present Simple, упражнения 4–6" value="${esc(LES[k]||'')}" onchange="saveTopic(this.value)" onkeydown="if(event.key==='Enter')this.blur()"></div>
-    ${st.length&&none?`<div class="foot"><button class="btn lime" onclick="markAll()">${ic('check')}${none===st.length?'Все пришли':`Остальные пришли · ${none}`}</button><span style="color:var(--muted);font-size:12.5px">Нажмите на отметку ещё раз, чтобы снять её</span></div>`:''}</div>
+    ${st.length&&none?`<div class="foot"><button class="btn lime" onclick="markAll()">${ic('check')}${none===st.length?'Все пришли':`Остальные пришли · ${none}`}</button><span style="color:var(--muted);font-size:12.5px">Нажмите на отметку ещё раз, чтобы снять её</span></div>`:''}
+    ${tgOk(SUP.tg_bot)&&!isDemo()&&c.a+c.l&&(attD===today()||attD===addDays(today(),-1))?`<div class="foot"><button class="btn" onclick="tgAttendance()">${ic('send',16)}Сообщить родителям · ${c.a+c.l}</button><span style="color:var(--muted);font-size:12.5px">Родителям тех, кого нет или кто опоздал, придёт сообщение в Telegram</span></div>`:''}</div>
   ${st.length?`<div class="att-grid">${st.map(x=>attCard(x,rec[x.id])).join('')}</div>`:emptyState('Пусто','В группе пока нет студентов')}`}
 V.attendance=()=>{
   if(!db.groups.length)return $v(`${head('Посещаемость','Отмечайте, кто пришёл на занятие')}${emptyState('Нет групп','Сначала создайте группу',`<a class="btn ink" href="#groups">К группам</a>`)}`);
@@ -1176,7 +1352,7 @@ function addPayment(sid){
   const s=(sid&&byId('students',sid))||withGroup.find(x=>debtOf(x)>0)||withGroup[0];
   const sug=x=>debtOf(x)||groupOf(x)?.price||0;
   const form=drawer('Оплата',`Выберите студента — сумма подставится по его долгу`,[{k:'studentId',l:'Студент',type:'select',opts:withGroup.map(x=>[x.id,`${x.name}${debtOf(x)?` · долг ${short(debtOf(x))}`:' · оплачено'}`])},{k:'amount',l:'Сумма, сум',type:'number',def:sug(s),min:1},{k:'date',l:'Дата',type:'date',def:today(),req:1},{k:'method',l:'Способ оплаты',type:'select',opts:Object.keys(METH).map(x=>[x,x])}],
-    d=>{db.payments.push({id:uid(),...d});return `+${fmt(d.amount)} от ${byId('students',d.studentId).name}`},{studentId:s.id});
+    d=>{const pid=uid();db.payments.push({id:pid,...d});setTimeout(()=>tgPayment(pid,d.studentId),80);return `+${fmt(d.amount)} от ${byId('students',d.studentId).name}`},{studentId:s.id});
   form.querySelector('#f_studentId').onchange=e=>{form.querySelector('#f_amount').value=sug(byId('students',e.target.value))};
 }
 function receipt(id){const p=byId('payments',id),s=byId('students',p.studentId),g=groupOf(s),st=db.settings,c=okColor(st.color);
@@ -1191,7 +1367,7 @@ function receipt(id){const p=byId('payments',id),s=byId('students',p.studentId),
 // ================= Debtors =================
 V.debtors=()=>{
   const m=ym(),list=db.students.filter(s=>debtOf(s,m)>0).sort((a,b)=>debtOf(b,m)-debtOf(a,m)),total=list.reduce((a,s)=>a+debtOf(s,m),0);
-  $v(`${head('Должники',`За ${MONTHS[new Date().getMonth()]} · общий долг <b style="color:var(--coral)">${fmt(total)}</b>`,list.length?`<button class="btn ink" onclick="copyReminders()">${ic('send')}Скопировать напоминания</button>`:'')}
+  $v(`${head('Должники',`За ${MONTHS[new Date().getMonth()]} · общий долг <b style="color:var(--coral)">${fmt(total)}</b>`,list.length?`${tgOn()?`<button class="btn ink" onclick="tgDebts()">${ic('send')}Напомнить в Telegram</button>`:''}<button class="btn ${tgOn()?'':'ink'}" onclick="copyReminders()">${ic(tgOn()?'file':'send')}Скопировать текст</button>`:'')}
   ${list.length?`<div class="thead cols-d"><span></span><span>Студент</span><span>Группа</span><span>Долг</span><span></span></div><div class="list rise">${list.map(s=>{const g=groupOf(s),d=debtOf(s,m),paid=paidIn(s.id,m);
   return `<div class="item cols-d">${av(s.name,'lg')}<div class="who"><div class="nm">${esc(s.name)}</div><div class="mt">${ic('phone',12)}${esc(s.phone)}</div><div class="mobile-only" style="font-weight:800;color:var(--coral);margin-top:4px">Долг ${fmt(d)}</div></div>
   <div class="hide-m"><span class="chip" style="background:${gColor(g)};color:#141519">${esc(g.name)}</span></div>
@@ -1218,7 +1394,7 @@ V.settings=()=>{
       <div style="display:flex;align-items:center;gap:12px;margin:16px 0 18px"><div class="me" style="cursor:default">${esc(initials(me.name))}</div><div style="min-width:0"><b>${esc(me.name)}</b><div style="color:var(--muted);font-size:13px;word-break:break-all">${esc(me.id==='demo'?'Демо-аккаунт':me.email)}</div></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${isDemo()||isImp()?'':`<button class="btn" onclick="changePassword()">${ic('settings',16)}Сменить пароль</button>`}<button class="btn" onclick="logout()">${ic('logout',16)}Выйти</button></div>
       <div class="eyebrow" style="margin-top:26px">${ic('file',14)}Данные</div><p style="color:var(--muted);font-size:13px">Данные хранятся на сервере Ustoz и доступны с любого устройства. Копию можно скачать файлом.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportData()">${ic('down',16)}Скачать копию</button><label class="btn">${ic('upload',16)}Загрузить<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportData()">${ic('down',16)}Скачать копию</button><label class="btn">${ic('upload',16)}Загрузить копию<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label><button class="btn" onclick="importStart()">${ic('upload',16)}Импорт из Excel</button></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" onclick="ask('Загрузить демо?','Текущие студенты, группы и платежи будут заменены демо-данными. Бренд сохранится.','Заменить',()=>{db={...seed(),settings:db.settings};save();render();toast('Демо-данные загружены')})">${ic('sparkle',16)}Демо-данные</button>
       <button class="btn danger" onclick="ask('Очистить всё?','Все студенты, группы, учителя, платежи и заявки будут удалены без возможности восстановления. Бренд сохранится.','Очистить',()=>{db={...emptyData(),settings:db.settings};save();render();toast('Данные очищены')})">${ic('trash',16)}Очистить</button></div></div>
   </div>`);
@@ -1248,7 +1424,7 @@ async function teacherBoot(tc,session){
   applyBrand(T.center);
   if(T.center.status!=='active'||String(T.center.paid_until)<today())
     return lockScreen('Кабинет центра недоступен',`Доступ к «${esc(T.center.name)}» сейчас закрыт. Обратитесь к администратору центра.`);
-  ATT={};LES={};try{await loadAtt(T.center.id)}catch{return lockScreen('Нет связи с сервером','Не удалось загрузить посещаемость. Проверьте интернет.',true)}
+  ATT={};LES={};try{await Promise.all([loadAtt(T.center.id),loadSupport()])}catch{return lockScreen('Нет связи с сервером','Не удалось загрузить посещаемость. Проверьте интернет.',true)}
   if(!TROUTES.some(r=>'#'+r[0]===location.hash))history.replaceState(null,'','#lesson');
   teacherShell();teacherRender();
 }
@@ -1308,6 +1484,12 @@ async function ownerBoot(){
   if(seq!==bootSeq)return;
   ownerShell();ownerRender();
 }
+function ownerTgForm(){
+  drawer('Telegram-бот',`<ol style="margin:0;padding-left:18px;line-height:1.6"><li>Откройте в Telegram <a href="https://t.me/BotFather" target="_blank" rel="noopener"><b>@BotFather</b></a> и отправьте <b>/newbot</b>.</li><li>Название — например «Ustoz xabarlar», username — латиницей, в конце <b>bot</b>.</li><li>BotFather пришлёт токен вида <code>123456:ABC…</code> — вставьте его ниже.</li></ol>`,
+    [{k:'token',l:'Токен бота',type:'password',req:1}],
+    async d=>{const r=await callTg({action:'setup',token:d.token});await loadSupport();return `Бот @${r.bot} подключён`})}
+function ownerTgOff(){ask('Отключить бота?','Родители перестанут получать сообщения, пока вы не подключите бота снова. Привязки родителей сохранятся, если подключить того же бота.','Отключить',async()=>{
+  try{await callTg({action:'disconnect'});await loadSupport();ownerRender();toast('Бот отключён')}catch(e){toast(e.message)}})}
 async function ownerReload(){try{await Promise.all([loadCenters(),loadPlans()])}catch{toast('Нет связи с сервером')}ownerRender()}
 function ownerAuth(kind){
   const T={login:['Панель владельца','Управление всеми учебными центрами, тарифами и доступами. Войдите своим аккаунтом Ustoz.'],
@@ -1475,6 +1657,10 @@ OV.settings=()=>{
     <div class="field"><label class="l">Telegram (без @)</label><input class="input" name="support_telegram" maxlength="40" placeholder="ustoz_support" value="${esc(SUP.support_telegram)}"></div>
     <div class="field"><label class="l">Как оплатить подписку</label><textarea class="input" name="payment_info" rows="3" maxlength="500" placeholder="Например: Click/Payme на номер +998…, или перевод на карту 8600…">${esc(SUP.payment_info)}</textarea></div>
     <div id="osuperr" style="color:var(--coral);font-weight:600;font-size:13px;min-height:18px;margin-bottom:8px"></div><button class="btn ink">Сохранить контакты</button></form></div>
+  <div class="card s6"><div class="eyebrow">${ic('send',14)}Telegram-бот для родителей</div>
+    ${tgOk(SUP.tg_bot)?`<p style="margin:12px 0">Подключён: <a href="https://t.me/${SUP.tg_bot}" target="_blank" rel="noopener"><b>@${esc(SUP.tg_bot)}</b></a>. Центры отправляют через него родителям пропуски, оплаты и напоминания о долгах — от имени своего центра.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="ownerTgForm()">${ic('settings',16)}Сменить бота</button><button class="btn danger" onclick="ownerTgOff()">${ic('x',16)}Отключить</button></div>`
+    :`<p style="color:var(--muted);font-size:13px">Один бот на всю платформу — каждое сообщение подписано названием центра.</p><button class="btn ink" onclick="ownerTgForm()">${ic('send',16)}Подключить бота</button>`}</div>
   <div class="card s6"><div class="eyebrow">${ic('file',14)}Журнал действий</div><div id="olog" class="paylist" style="max-height:420px"><p style="color:var(--muted)">Загружаем…</p></div></div></div>`);
   document.getElementById('osup').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const err=t=>document.getElementById('osuperr').textContent=t;
     f.support_telegram=String(f.support_telegram||'').trim().replace(/^@/,'').replace(/^https?:\/\/t\.me\//,'');
