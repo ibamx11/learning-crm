@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141519">
+<title>Ustoz — CRM для учебных центров</title>
+<link id="favicon" rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --paper:#F3EFE6;--surface:#FFFDF8;--ink:#141519;--muted:#7A766D;--line:#E5DFD2;
+  --lime:#D3F36B;--lime-d:#B5D94A;--on-lime:#141519;
+  --coral:#FF6B4A;--coral-s:#FFE6DF;--violet:#7C6CF2;--violet-s:#ECE9FF;
+  --green:#1E8E5A;--green-s:#DDF3E6;--amber:#B57A05;--amber-s:#FCEFCF;
+  --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --sans:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:22px;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;z-index:0;background-image:radial-gradient(rgba(20,21,25,.06) 1px,transparent 1px);background-size:22px 22px}
+body.lock{overflow:hidden}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.hidden{display:none!important}
+.app{display:grid;grid-template-columns:256px 1fr;min-height:100vh;position:relative;z-index:1}
+
+/* ---------- Brand mark ---------- */
+.mark{width:38px;height:38px;border-radius:12px;background:var(--lime);display:grid;place-items:center;color:var(--on-lime);font-family:var(--serif);font-size:24px;font-style:italic;flex-shrink:0;overflow:hidden;line-height:1}
+.mark.img{background:#fff;padding:3px}
+.mark img{width:100%;height:100%;object-fit:contain;border-radius:9px;display:block}
+.mark.lg{width:72px;height:72px;border-radius:20px;font-size:44px}
+
+/* ---------- Sidebar ---------- */
+aside{background:var(--ink);color:#BDBAB2;padding:20px 14px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;z-index:50}
+.brand{display:flex;align-items:center;gap:11px;padding:0 8px 22px;color:#fff;min-width:0}
+.brand .t{min-width:0}
+.brand b{font-size:16px;letter-spacing:-.01em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{display:block;font-size:11px;color:#8B887F;font-weight:500;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.navlbl{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#5F5D57;padding:14px 12px 8px}
+aside nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:inherit;text-decoration:none;font-weight:600;font-size:13.5px;transition:background .2s,color .2s}
+aside nav a:hover{background:#1F2026;color:#fff}
+aside nav a.active{background:var(--lime);color:var(--on-lime)}
+aside nav a .cnt{margin-left:auto;font-size:11px;background:var(--coral);color:#fff;border-radius:20px;padding:1px 7px;font-weight:700}
+aside nav a.active .cnt{background:var(--ink);color:#fff}
+.side-card{margin-top:auto;background:#1E1F25;border-radius:18px;padding:16px;color:#d9d6cd;position:relative;overflow:hidden;flex-shrink:0}
+.side-card::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;background:var(--lime);filter:blur(45px);opacity:.35;right:-40px;top:-40px}
+.side-card b{font-family:var(--serif);font-size:20px;font-weight:400;color:#fff;display:block;line-height:1.1;position:relative}
+.side-card p{font-size:12px;color:#99968D;margin:8px 0 0;position:relative}
+.side-card kbd{font-family:var(--sans);font-size:11px;color:var(--ink);background:var(--lime);border-radius:5px;padding:0 5px;font-weight:700}
+.navscrim{display:none}
+aside .side-close{display:none}
+
+/* ---------- Main ---------- */
+main{padding:24px 34px 70px;min-width:0}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+.top .burger{display:none}
+.top .search{flex:1;max-width:420px;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;color:var(--muted);cursor:pointer;transition:border-color .2s;min-width:0}
+.top .search:hover{border-color:#cfc8b8}
+.top .search .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .search kbd{margin-left:auto;font-family:var(--sans);font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:var(--paper)}
+.top .spacer{flex:1}
+.me{width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;border:none;cursor:pointer;font-family:var(--sans);flex-shrink:0}
+.mobile-brand{display:none}
+.hero-title{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.hero-title h1{font-family:var(--serif);font-weight:400;font-size:46px;line-height:1.02;margin:0;letter-spacing:-.01em;overflow-wrap:anywhere}
+.hero-title h1 em{color:var(--muted)}
+.hero-title .sub{color:var(--muted);margin-top:8px;font-size:14px}
+.hero-title .btns{display:flex;gap:10px;flex-wrap:wrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--surface);padding:10px 16px;border-radius:14px;cursor:pointer;font:600 13.5px var(--sans);color:var(--ink);transition:transform .18s var(--ease),box-shadow .18s,background .15s;white-space:nowrap;text-decoration:none}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px -8px rgba(20,21,25,.25)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.5;pointer-events:none}
+.btn.ink{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.lime{background:var(--lime);border-color:var(--lime-d);color:var(--on-lime)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.ghost:hover{background:rgba(20,21,25,.06);box-shadow:none}
+.btn.icon{padding:9px;border-radius:12px}
+.btn.sm{padding:6px 11px;font-size:12.5px;border-radius:10px}
+.btn.sm.icon{padding:7px}
+.btn.danger:hover{color:var(--coral)}
+.btn.red{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn.block{width:100%}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px;position:relative;overflow:hidden;min-width:0}
+.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:8px}
+.big{font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1;margin-top:12px;overflow-wrap:anywhere}
+.big small{font-size:15px;font-weight:600;letter-spacing:0;color:var(--muted);margin-left:4px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:30px;font-size:12px;font-weight:700;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.c-green{background:var(--green-s);color:var(--green)}.c-coral{background:var(--coral-s);color:var(--coral)}.c-amber{background:var(--amber-s);color:var(--amber)}.c-violet{background:var(--violet-s);color:var(--violet)}.c-plain{background:var(--paper);color:var(--muted)}
+.c-ink{background:#2A2B31;color:#fff}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+
+/* ---------- Bento ---------- */
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+.hero{background:var(--ink);color:#fff;border-color:var(--ink)}
+.hero .eyebrow{color:#8E8B83}
+.hero .big{font-size:54px}
+.hero .big small{color:#8E8B83}
+.hero .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;position:relative}
+.hero svg.chart{display:block;width:100%;height:170px;margin-top:10px}
+.hero .months{display:flex;justify-content:space-between;color:#76736B;font-size:11.5px;font-weight:600;padding:0 2px}
+.blob{position:absolute;border-radius:50%;filter:blur(50px);pointer-events:none}
+.ring-wrap{display:flex;align-items:center;gap:18px;margin-top:14px;flex-wrap:wrap}
+.ring{position:relative;width:128px;height:128px;flex-shrink:0}
+.ring svg{transform:rotate(-90deg)}
+.ring .val{position:absolute;inset:0;display:grid;place-items:center;font-size:28px;font-weight:800;letter-spacing:-.03em}
+.ring circle{transition:stroke-dashoffset 1.4s var(--ease)}
+.stack{display:flex;margin-top:16px}
+.stack .av{margin-left:-9px;border:2.5px solid var(--surface)}
+.stack .av:first-child{margin-left:0}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12px;color:var(--ink);flex-shrink:0}
+.av.lg{width:44px;height:44px;font-size:14px}
+.debt-card{background:var(--coral);color:#fff;border-color:var(--coral)}
+.debt-card .eyebrow,.debt-card .big small{color:rgba(255,255,255,.8)}
+.debt-card .btn{background:rgba(255,255,255,.2);border-color:transparent;color:#fff;margin-top:16px}
+.accent-card{background:var(--lime);border-color:var(--lime-d);color:var(--on-lime)}
+.accent-card .eyebrow{color:inherit;opacity:.65}
+.timeline{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.lesson{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:var(--paper)}
+.lesson .t{font-weight:800;font-size:15px;width:50px;flex-shrink:0}
+.lesson .bar{width:4px;align-self:stretch;border-radius:4px;flex-shrink:0}
+.lesson .n{font-weight:700}
+.lesson .m{font-size:12px;color:var(--muted)}
+.lesson .info{min-width:0;flex:1}
+.feed .row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.feed .row:last-child{border:none}
+.feed .amt{margin-left:auto;font-weight:800;color:var(--green);white-space:nowrap}
+.funnel{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.funnel .f{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
+.funnel .track{flex:1;height:26px;background:rgba(255,255,255,.45);border-radius:9px;overflow:hidden}
+.funnel .fill{height:100%;border-radius:9px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:12px;font-weight:800;background:var(--ink);color:#fff;transition:width 1s var(--ease)}
+.funnel .lb{width:100px;opacity:.75;flex-shrink:0}
+
+/* ---------- Lists ---------- */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.input,select,textarea{font:500 14px var(--sans);padding:10px 14px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s;min-width:0;max-width:100%}
+input[type=date],input[type=month],input[type=time]{min-height:42px}
+.input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--lime) 55%,transparent)}
+.searchbox{position:relative}
+.searchbox svg{position:absolute;left:13px;top:12px;color:var(--muted)}
+.searchbox input{padding-left:40px;width:260px}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{border:none;background:none;font:700 12.5px var(--sans);padding:7px 13px;border-radius:10px;cursor:pointer;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.seg button.on{background:var(--ink);color:#fff}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 16px;transition:border-color .2s,box-shadow .2s}
+.item:hover{border-color:#cdc6b6;box-shadow:0 10px 24px -16px rgba(20,21,25,.35)}
+.item .who{min-width:0}
+.item .nm{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .mt{font-size:12.5px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .acts{display:flex;gap:4px;justify-content:flex-end;align-items:center}
+.cols-st{grid-template-columns:44px minmax(0,1.6fr) minmax(0,1.1fr) 130px 160px}
+.cols-pay{grid-template-columns:34px minmax(0,1.5fr) minmax(0,1.1fr) 90px 120px 84px}
+.cols-t{grid-template-columns:44px minmax(0,1.4fr) minmax(0,1fr) 70px 150px 84px}
+.cols-d{grid-template-columns:44px minmax(0,1.5fr) minmax(0,1.1fr) 160px 120px}
+.thead{display:grid;gap:14px;padding:0 16px 6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.empty{padding:60px 20px;text-align:center;color:var(--muted)}
+.empty .e{font-family:var(--serif);font-size:32px;color:var(--ink);font-style:italic;margin-bottom:4px}
+.mobile-only{display:none}
+
+/* ---------- Groups ---------- */
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.gcard{border-radius:var(--r);padding:22px;color:#141519;position:relative;overflow:hidden;min-height:240px;display:flex;flex-direction:column;transition:transform .25s var(--ease),box-shadow .25s;border:1px solid rgba(0,0,0,.06)}
+.gcard:hover{transform:translateY(-3px);box-shadow:0 22px 40px -24px rgba(20,21,25,.5)}
+.gcard h3{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.02;margin:14px 0 6px;padding-right:70px;overflow-wrap:anywhere}
+.gcard .meta{font-size:13px;font-weight:600;opacity:.75}
+.gcard .foot{margin-top:auto;padding-top:16px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;position:relative}
+.gcard .price{font-weight:800;font-size:20px;letter-spacing:-.02em;white-space:nowrap}
+.gcard .price small{font-size:12px;opacity:.6;font-weight:600}
+.gcard .acts{position:absolute;top:16px;right:16px;display:flex;gap:4px;z-index:2}
+.gcard .acts .btn{background:rgba(255,255,255,.65);border-color:transparent;color:#141519}
+.gcard .num{position:absolute;right:-6px;bottom:-34px;font-family:var(--serif);font-size:150px;line-height:1;opacity:.1;font-style:italic;pointer-events:none}
+.gcard.add{background:transparent;border:2px dashed var(--line);cursor:pointer;align-items:center;justify-content:center;color:var(--muted)}
+.days{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
+.days span{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:800;background:rgba(255,255,255,.45)}
+.days span.on{background:#141519;color:#fff}
+.daypick{display:flex;gap:6px;flex-wrap:wrap}
+.daypick label{cursor:pointer}
+.daypick input{position:absolute;opacity:0;pointer-events:none}
+.daypick span{display:grid;place-items:center;width:42px;height:40px;border-radius:12px;border:1px solid var(--line);font-weight:700;font-size:13px;background:var(--surface);transition:.15s}
+.daypick input:checked+span{background:var(--ink);color:#fff;border-color:var(--ink)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.swatches label{cursor:pointer;position:relative}
+.swatches input[type=radio]{position:absolute;opacity:0;pointer-events:none}
+.swatches span{display:block;width:34px;height:34px;border-radius:11px;outline-offset:3px;transition:transform .15s}
+.swatches input:checked+span{outline:2.5px solid var(--ink);transform:scale(1.05)}
+
+/* ---------- Kanban ---------- */
+.kanban{display:grid;grid-template-columns:repeat(4,minmax(230px,1fr));gap:14px;overflow-x:auto;padding-bottom:6px}
+.kcol{background:rgba(255,253,248,.55);border:1.5px dashed var(--line);border-radius:var(--r);padding:12px;min-height:420px;transition:background .2s,border-color .2s}
+.kcol.over{border-color:var(--ink);background:color-mix(in srgb,var(--lime) 25%,transparent)}
+.kcol h3{font-size:13px;font-weight:800;margin:4px 6px 14px;display:flex;align-items:center;gap:8px}
+.kcol h3 .n{margin-left:auto;font-size:12px;color:var(--muted)}
+.kcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;cursor:grab;transition:transform .2s var(--ease),box-shadow .2s}
+.kcard:hover{box-shadow:0 12px 26px -16px rgba(20,21,25,.45)}
+.kcard.drag{opacity:.4}
+.kcard .top2{display:flex;align-items:center;gap:10px;min-width:0}
+.kcard .n{font-weight:700}
+.kcard .p{font-size:12px;color:var(--muted)}
+.kcard .tags{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.kcard .acts{display:flex;gap:4px;margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;align-items:center}
+.kcard select{padding:5px 8px;font-size:12px;border-radius:9px}
+
+/* ---------- Attendance ---------- */
+.att-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.att{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:16px;cursor:pointer;transition:transform .2s var(--ease),background .2s;user-select:none;display:flex;flex-direction:column;gap:12px;text-align:left;font:inherit;color:inherit}
+.att:hover{transform:translateY(-2px)}
+.att.p{background:var(--green-s);border-color:#9fd8b8}
+.att.a{background:var(--coral-s);border-color:#ffb8a6}
+.att .st{font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px}
+.att .hd{display:flex;align-items:center;gap:10px;min-width:0}
+.att .hd b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.progress{height:12px;background:var(--paper);border-radius:10px;overflow:hidden;display:flex}
+.progress div{transition:width .6s var(--ease)}
+.att-stats{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.att-stats b{font-size:26px;font-weight:800}
+
+/* ---------- Drawer / toast / palette / popover ---------- */
+.scrim{position:fixed;inset:0;background:rgba(20,21,25,.38);backdrop-filter:blur(3px);z-index:60;animation:fade .25s}
+.scrim.clear{background:transparent;backdrop-filter:none}
+.drawer{position:fixed;top:12px;right:12px;bottom:12px;width:440px;max-width:calc(100% - 24px);background:var(--surface);border-radius:26px;z-index:61;padding:28px;display:flex;flex-direction:column;animation:slide .35s var(--ease);box-shadow:0 30px 80px -20px rgba(0,0,0,.4)}
+.drawer h2{font-family:var(--serif);font-weight:400;font-size:34px;margin:0 0 4px;line-height:1;padding-right:40px}
+.drawer .hint{color:var(--muted);margin-bottom:22px}
+.drawer form{display:flex;flex-direction:column;flex:1;overflow:auto;margin:0 -4px;padding:0 4px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label.l{font-size:12px;font-weight:700;color:var(--muted)}
+.field .err{color:var(--coral);font-size:12.5px;font-weight:600}
+.drawer .foot{margin-top:auto;display:flex;gap:10px;padding-top:16px}
+.drawer .foot .btn{flex:1;padding:13px}
+.drawer .x{position:absolute;top:20px;right:20px}
+.dialog{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:420px;max-width:calc(100% - 32px);background:var(--surface);border-radius:24px;z-index:61;padding:28px;animation:pop .25s var(--ease);box-shadow:0 30px 80px -20px rgba(0,0,0,.45)}
+.dialog h2{font-family:var(--serif);font-weight:400;font-size:30px;margin:0 0 8px}
+.dialog p{color:var(--muted);margin:0 0 22px}
+.dialog .row{display:flex;gap:10px}.dialog .row .btn{flex:1}
+@keyframes slide{from{transform:translateX(40px);opacity:0}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-46%)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.rise>*{animation:rise .55s var(--ease) both}
+.rise>*:nth-child(2){animation-delay:.05s}.rise>*:nth-child(3){animation-delay:.1s}.rise>*:nth-child(4){animation-delay:.15s}.rise>*:nth-child(5){animation-delay:.2s}.rise>*:nth-child(6){animation-delay:.25s}.rise>*:nth-child(n+7){animation-delay:.3s}
+#toasts{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center;width:max-content;max-width:calc(100% - 32px)}
+.toast{background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;display:flex;align-items:center;gap:10px;animation:rise .35s var(--ease);box-shadow:0 14px 30px -10px rgba(0,0,0,.4)}
+.toast .ok{width:22px;height:22px;border-radius:50%;background:var(--lime);color:var(--on-lime);display:grid;place-items:center;flex-shrink:0}
+.palette{position:fixed;top:12vh;left:50%;transform:translateX(-50%);width:560px;max-width:calc(100% - 24px);background:var(--surface);border-radius:22px;z-index:61;overflow:hidden;animation:rise .25s var(--ease);box-shadow:0 30px 80px -20px rgba(0,0,0,.45)}
+.palette input{width:100%;border:none;border-bottom:1px solid var(--line);border-radius:0;padding:20px 22px;font:500 17px var(--sans);outline:none;background:transparent}
+.palette .res{max-height:min(360px,60vh);overflow:auto;padding:8px}
+.palette .r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;cursor:pointer;min-width:0}
+.palette .r b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.palette .r:hover,.palette .r.sel{background:var(--paper)}
+.palette .r .k{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.popover{position:fixed;top:72px;right:24px;width:270px;background:var(--surface);border:1px solid var(--line);border-radius:20px;z-index:61;padding:10px;animation:rise .2s var(--ease);box-shadow:0 24px 50px -20px rgba(0,0,0,.35)}
+.popover .who{padding:10px 12px 12px;border-bottom:1px dashed var(--line);margin-bottom:6px}
+.popover .who b{display:block}.popover .who span{color:var(--muted);font-size:12.5px;word-break:break-all}
+.popover a,.popover button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:12px;border:none;background:none;font:600 13.5px var(--sans);color:var(--ink);cursor:pointer;text-decoration:none}
+.popover a:hover,.popover button:hover{background:var(--paper)}
+
+/* ---------- Auth & onboarding ---------- */
+.auth{min-height:100vh;display:grid;grid-template-columns:1.05fr 1fr;position:relative;z-index:1}
+.auth .art{background:var(--ink);color:#fff;padding:44px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.auth .art h1{font-family:var(--serif);font-weight:400;font-size:64px;line-height:.98;margin:auto 0 18px;max-width:560px;position:relative}
+.auth .art h1 em{color:var(--lime)}
+.auth .art p{color:#A9A69D;max-width:440px;font-size:15px;line-height:1.55;position:relative}
+.auth .logo-row{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px;position:relative}
+.floaty{position:absolute;background:#1F2026;border:1px solid #2C2D34;border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px;font-size:13px;box-shadow:0 20px 40px -20px rgba(0,0,0,.6);animation:float 6s ease-in-out infinite}
+.floaty b{display:block;font-size:15px}
+.floaty span{color:#8E8B83}
+@keyframes float{50%{transform:translateY(-10px)}}
+.auth .form-side{display:flex;align-items:center;justify-content:center;padding:40px 24px}
+.auth .box{width:100%;max-width:400px}
+.auth .box h2{font-family:var(--serif);font-weight:400;font-size:42px;margin:0 0 6px;line-height:1}
+.auth .box .sub{color:var(--muted);margin-bottom:26px}
+.tabs{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:24px}
+.tabs button{flex:1;border:none;background:none;padding:10px;border-radius:10px;font:700 13.5px var(--sans);color:var(--muted);cursor:pointer}
+.tabs button.on{background:var(--ink);color:#fff}
+.auth .field input{width:100%;padding:13px 15px}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;margin:18px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.note{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.5}
+
+.wiz{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;position:relative;z-index:1}
+.wiz .left{padding:40px 56px;display:flex;flex-direction:column}
+.wiz .steps{display:flex;gap:6px;margin:28px 0 36px}
+.wiz .steps i{height:5px;flex:1;border-radius:5px;background:var(--line);transition:background .3s}
+.wiz .steps i.on{background:var(--ink)}
+.wiz .step-n{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.wiz h2{font-family:var(--serif);font-weight:400;font-size:48px;line-height:1;margin:10px 0 10px}
+.wiz .lead{color:var(--muted);font-size:15px;margin-bottom:28px;max-width:460px}
+.wiz .nav{display:flex;gap:10px;margin-top:auto;padding-top:30px}
+.wiz .body{max-width:480px;animation:rise .4s var(--ease)}
+.wiz .body .input{width:100%;padding:14px 16px;font-size:16px}
+.drop{border:2px dashed var(--line);border-radius:22px;padding:28px;display:flex;align-items:center;gap:20px;cursor:pointer;background:var(--surface);transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--ink);background:color-mix(in srgb,var(--lime) 15%,var(--surface))}
+.drop .mark.lg{flex-shrink:0}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pick button{text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:20px;padding:20px;cursor:pointer;font:inherit;color:inherit;transition:border-color .2s,transform .2s}
+.pick button:hover{transform:translateY(-2px)}
+.pick button.on{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--lime) 60%,transparent)}
+.pick b{display:block;font-size:16px;margin:10px 0 4px}
+.pick span{color:var(--muted);font-size:13px}
+.wiz .right{background:var(--ink);padding:40px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.mock{width:100%;max-width:520px;background:var(--paper);border-radius:22px;display:grid;grid-template-columns:150px 1fr;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.7);position:relative;transform:rotate(-2deg)}
+.mock .ms{background:#1a1b20;padding:14px 10px;color:#aaa;font-size:11px;min-height:330px}
+.mock .ms .b{display:flex;align-items:center;gap:8px;color:#fff;font-weight:800;font-size:12px;margin-bottom:16px;min-width:0}
+.mock .ms .b span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mock .ms .b .mark{width:28px;height:28px;border-radius:9px;font-size:17px}
+.mock .ms i{display:block;height:24px;border-radius:8px;margin-bottom:5px;font-style:normal;padding:5px 8px;font-weight:600}
+.mock .ms i.on{background:var(--lime);color:var(--on-lime)}
+.mock .mm{padding:16px;min-width:0}
+.mock .mm h4{font-family:var(--serif);font-weight:400;font-size:22px;margin:0 0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mock .mh{background:var(--ink);border-radius:14px;padding:12px;color:#fff;margin-bottom:10px}
+.mock .mh small{color:#888;font-size:9px;letter-spacing:.1em}
+.mock .mh b{display:block;font-size:20px;margin:2px 0 4px}
+.mock .mr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mock .mr div{border-radius:12px;height:62px;padding:10px;font-size:10px;font-weight:700}
+.mock .mbtn{margin-top:10px;background:var(--lime);color:var(--on-lime);border-radius:10px;padding:8px 10px;font-size:11px;font-weight:800;display:inline-block}
+
+/* ---------- Owner panel ---------- */
+.owner-auth{min-height:100vh;background:var(--ink);display:grid;place-items:center;padding:24px;position:relative;overflow:hidden;z-index:1}
+.owner-auth .box{background:var(--surface);border-radius:28px;padding:34px;width:100%;max-width:430px;position:relative;box-shadow:0 40px 80px -30px rgba(0,0,0,.6)}
+.owner-auth h2{font-family:var(--serif);font-weight:400;font-size:38px;line-height:1;margin:18px 0 8px}
+.owner-auth p{color:var(--muted);margin:0 0 22px;line-height:1.5}
+.owner-auth .field input{width:100%;padding:13px 15px}
+.imp{background:var(--ink);color:#fff;border-radius:16px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:10px;margin-bottom:18px;font-weight:600;flex-wrap:wrap}
+.imp .btn{margin-left:auto;background:var(--lime);color:var(--on-lime);border-color:transparent}
+.cols-c{grid-template-columns:44px minmax(0,1.6fr) 110px 120px 80px 130px 200px}
+.cols-c .mark{width:44px;height:44px;border-radius:14px;font-size:26px}
+.plan-card{border-radius:var(--r);padding:24px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.plan-card.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.plan-card h3{font-family:var(--serif);font-weight:400;font-size:34px;margin:6px 0 0}
+.plan-card .pr{font-size:30px;font-weight:800;letter-spacing:-.03em;margin:8px 0 6px}
+.plan-card .pr small{font-size:13px;font-weight:600;opacity:.6}
+.plan-card ul{list-style:none;padding:0;margin:8px 0 18px;display:flex;flex-direction:column;gap:8px;font-size:13.5px}
+.plan-card li{display:flex;gap:8px;align-items:center}
+.bars6{display:flex;align-items:flex-end;gap:12px;height:150px;margin-top:16px}
+.bars6>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;font-size:11.5px;color:var(--muted);font-weight:600}
+.bars6 i{display:block;width:100%;max-width:44px;border-radius:10px 10px 4px 4px;background:var(--ink);min-height:4px;transition:height .8s var(--ease)}
+.bars6 b{color:var(--ink);font-size:13px}
+
+/* ---------- Responsive ---------- */
+@media(max-width:1280px){.cols-c{grid-template-columns:44px minmax(0,1.6fr) 110px 120px 130px 190px}.cols-c .c-st{display:none}}
+@media(max-width:1180px){.s4,.s5{grid-column:span 6}.s7,.s8{grid-column:span 12}.cols-st{grid-template-columns:44px minmax(0,1.6fr) minmax(0,1fr) 120px 130px}.cols-st .acts .lbl{display:none}}
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  aside{position:fixed;left:0;top:0;bottom:0;width:290px;max-width:86vw;transform:translateX(-105%);transition:transform .35s var(--ease);box-shadow:30px 0 60px -20px rgba(0,0,0,.5)}
+  .app.nav-open aside{transform:none}
+  .app.nav-open .navscrim{display:block;position:fixed;inset:0;background:rgba(20,21,25,.4);z-index:45;animation:fade .25s}
+  aside .side-close{display:inline-flex;margin-left:auto;color:#fff}
+  .top .burger{display:inline-flex}
+  .mobile-brand{display:flex;align-items:center;gap:9px;min-width:0;font-weight:800}
+  .mobile-brand .mark{width:32px;height:32px;border-radius:10px;font-size:20px}
+  .mobile-brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top{position:sticky;top:0;z-index:30;margin:-16px -16px 18px;padding:12px 16px;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);gap:8px}
+  .top .search{flex:0 0 auto;padding:9px;border-radius:12px}
+  .top .search .lbl,.top .search kbd{display:none}
+  .top .pay .lbl{display:none}
+  .top .pay{padding:9px}
+  main{padding:16px 16px 90px}
+  .bento>*{grid-column:span 12!important}
+  .hero .big{font-size:42px}.big{font-size:34px}
+  .hero-title h1{font-size:36px}
+  .hero-title .btns{width:100%}.hero-title .btns .btn{flex:1}
+  .thead{display:none}
+  .item{display:flex;flex-wrap:wrap;gap:10px 12px;padding:12px 14px}
+  .item .who{flex:1;min-width:0}
+  .item .hide-m{display:none}
+  .item .mobile-only{display:block}
+  .item .acts{width:auto}
+  .cols-st .acts .lbl{display:none}
+  .cols-c .acts{width:100%;justify-content:flex-start;padding-left:56px}
+  .searchbox{flex:1}.searchbox input{width:100%}
+  .toolbar .seg{width:100%}
+  .kanban{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:82%;scroll-snap-type:x mandatory}
+  .kcol{scroll-snap-align:start;min-height:300px}
+  .att-grid{grid-template-columns:1fr 1fr}
+  .att{padding:12px}
+  .att .av.lg{width:36px;height:36px;font-size:12px}
+  .gcards{grid-template-columns:1fr}
+  .drawer{top:auto;left:0;right:0;bottom:0;width:100%;max-width:100%;max-height:92vh;border-radius:26px 26px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));animation:up .35s var(--ease)}
+  .popover{right:12px;top:64px}
+  .auth,.wiz{grid-template-columns:1fr}
+  .auth .art{padding:28px 24px 34px;min-height:auto}
+  .auth .art h1{font-size:40px;margin:40px 0 12px}
+  .floaty{display:none}
+  .wiz .left{padding:24px 20px}
+  .wiz h2{font-size:36px}
+  .wiz .right{padding:30px 20px;order:-1}
+  .wiz .right .mock{transform:none}
+  .wiz .nav{position:sticky;bottom:0;background:var(--paper);padding:14px 0 calc(14px + env(safe-area-inset-bottom))}
+  .wiz .nav .btn{flex:1}
+}
+@media(max-width:520px){
+  .lesson .chip{display:none}
+  .mock{grid-template-columns:110px 1fr}.mock .ms{min-height:250px}
+  .pick{grid-template-columns:1fr}
+  .att-grid{grid-template-columns:1fr}
+  .ring{width:110px;height:110px}.ring svg{width:110px;height:110px}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="layer"></div>
+<div id="toasts"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M16 14h2M2 10h20"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 7l10 10M17 8v9H8"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 1 10-10c0 3-2.5 4-4.5 4H16a2 2 0 0 0-1.4 3.4A2 2 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="12" cy="7" r="1"/><circle cx="16.5" cy="10.5" r="1"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></symbol>
+</svg>
+
+<script>
+// ================= Utils =================
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>iso(new Date());
+const ym=d=>(d||today()).slice(0,7);
+const num=n=>new Intl.NumberFormat('ru-RU').format(Math.round(n||0));
+const fmt=n=>num(n)+' сум';
+const short=n=>{n=Math.round(n||0);return n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace('.',',').replace(',0','')+' млн':n>=1e3?Math.round(n/1e3)+' тыс':String(n)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pl=(n,f)=>{n=Math.abs(n)%100;const d=n%10;return n>10&&n<20?f[2]:d>1&&d<5?f[1]:d===1?f[0]:f[2]};
+const ic=(n,sz)=>`<svg class="i"${sz?` style="width:${sz}px;height:${sz}px"`:''}><use href="#i-${n}"/></svg>`;
+const MONTHS=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const MON=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const MONTHS_GEN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const WD=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],WEEK=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const WD_FULL=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+const GCOL=['#D3F36B','#FFB199','#C9BFFF','#9FE0C9','#FFD66B','#A9D4FF','#F6B6E0'];
+const AVC=['#D3F36B','#FFB199','#C9BFFF','#9FE0C9','#FFD66B','#A9D4FF','#F6B6E0','#E8DCC4'];
+const BRAND=['#D3F36B','#7C6CF2','#FF6B4A','#2F80ED','#1E9E6A','#F2B705','#E84393','#00B3B3'];
+const hash=s=>[...String(s)].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);
+const initials=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';
+const av=(n,cls='')=>`<div class="av ${cls}" style="background:${AVC[Math.abs(hash(n))%AVC.length]}">${esc(initials(n))}</div>`;
+const fmtDay=d=>`${+d.slice(8)} ${MON[+d.slice(5,7)-1]}`;
+const parseDays=s=>String(s||'').split(/[,\s]+/).map(x=>x.trim()).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1,2).toLowerCase());
+const hasDay=(g,d)=>parseDays(g.days).includes(d);
+
+// ---- color helpers for brand theming ----
+const hex2rgb=h=>{h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');const n=parseInt(h,16);return[n>>16&255,n>>8&255,n&255]};
+const rgb2hex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const lum=h=>{const[r,g,b]=hex2rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
+const darken=(h,k)=>{const[r,g,b]=hex2rgb(h);return rgb2hex(r*(1-k),g*(1-k),b*(1-k))};
+const onColor=h=>lum(h)>.42?'#141519':'#FFFFFF';
+
+// ================= Backend: Supabase =================
+// Publishable key: safe to ship in the browser. Access is enforced by row level security in the database.
+const SB_URL='https://lnbcageoywoipokasxgp.supabase.co',SB_KEY='sb_publishable_usuT-P2iaD-vOkk0PgROYA_hELWs4aT';
+const sb=window.supabase?.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const IMP='ustoz_impersonate'; // sessionStorage: id of the center the platform owner is viewing
+// ---- plans (edited by the platform owner, stored in the `plans` table) ----
+let PLANS=[{id:'trial',name:'Пробный',price:0,limit:30,days:14},{id:'start',name:'Старт',price:199000,limit:100,days:30},{id:'pro',name:'Про',price:399000,limit:0,days:30}];
+const plans=()=>PLANS;
+async function loadPlans(){const{data}=await sb.from('plans').select('*').order('sort');if(data?.length)PLANS=data.map(p=>({id:p.id,name:p.name,price:p.price,limit:p.student_limit,days:p.days}))}
+const planOf=a=>plans().find(p=>p.id===a?.plan)||plans()[0];
+const addDays=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return iso(x)};
+const daysLeft=a=>Math.round((new Date(a.paidUntil+'T12:00')-new Date(today()+'T12:00'))/864e5);
+const fmtDate=d=>d?d.split('-').reverse().join('.'):'—';
+const unlimited=a=>a.paidUntil>='2090';
+let mode='app',me=null,db=null;
+const emptyData=()=>({teachers:[],groups:[],students:[],payments:[],attendance:{},leads:[],settings:{name:'',tagline:'',logo:'',color:BRAND[0],onboarded:false}});
+const dataOf=d=>{const{settings,...rest}=d;return rest};
+
+// ---- saving: debounced, one request at a time, guarded by updated_at so two devices don't overwrite each other ----
+let saveTimer=null,saving=null,dirty=false;
+function save(){if(mode!=='app'||!me?.centerId)return;dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(flush,400)}
+async function flush(){
+  clearTimeout(saveTimer);
+  while(saving)await saving;
+  if(!dirty||!me?.centerId)return;
+  dirty=false;const s=db.settings;
+  saving=(async()=>{
+    const{data,error}=await sb.from('centers').update({data:dataOf(db),name:s.name,tagline:s.tagline,logo:s.logo,color:s.color,onboarded:!!s.onboarded})
+      .eq('id',me.centerId).eq('updated_at',me.updatedAt).select('updated_at');
+    if(error){
+      if(String(error.message).includes('STUDENT_LIMIT')){const m=`На тарифе «${esc(planOf(me).name)}» можно вести до ${planOf(me).limit} студентов. Перейдите на тариф выше — напишите в поддержку Ustoz.`;setTimeout(()=>boot().then(()=>ask('Лимит тарифа',m,'Понятно',null,false)),50)}
+      else{dirty=true;toast('Не удалось сохранить — проверьте интернет. Повторим через 5 секунд');setTimeout(save,5000)}
+      return}
+    if(!data.length){toast('Данные изменились на другом устройстве — загрузили свежую версию');setTimeout(boot,50);return}
+    me.updatedAt=data[0].updated_at;
+  })();
+  try{await saving}finally{saving=null}
+}
+window.addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue=''}});
+
+function seed(){
+  const t1=uid(),t2=uid(),t3=uid(),g1=uid(),g2=uid(),g3=uid(),g4=uid();
+  const names=['Азиз Каримов','Мадина Юсупова','Сардор Рахимов','Нилуфар Ахмедова','Жасур Тошматов','Дилноза Саидова','Бобур Алиев','Камила Хасанова','Шахзод Умаров','Зарина Мирзаева','Отабек Назаров','Севара Исмоилова','Тимур Абдуллаев','Лола Кадырова','Фаррух Эргашев','Гулшан Турсунова'];
+  const grp=[g1,g1,g1,g1,g1,g2,g2,g2,g2,g3,g3,g3,g4,g4,g4,g4];
+  const students=names.map((n,i)=>({id:uid(),name:n,phone:`+998 9${i%10} ${120+i*37} ${String(10+i*3).padStart(2,'0')} ${String(20+i*4).padStart(2,'0')}`,groupId:grp[i],joined:'2026-09-0'+(i%9+1),note:i===2?'Готовится к IELTS':''}));
+  const price={[g1]:450000,[g2]:400000,[g3]:650000,[g4]:350000};
+  const payments=[];const now=new Date();
+  for(let m=5;m>=0;m--)students.forEach((s,i)=>{
+    const d=new Date(now.getFullYear(),now.getMonth()-m,Math.min(2+(i%6),m===0?now.getDate():28));
+    if(m===0&&i%4===0)return;
+    if(m===0&&i%5===1){payments.push({id:uid(),studentId:s.id,amount:price[s.groupId]/2,date:iso(d),method:'Click'});return;}
+    if((i*7+m*3)%11===0)return;
+    payments.push({id:uid(),studentId:s.id,amount:price[s.groupId],date:iso(d),method:['Наличные','Click','Payme','Uzum'][(i+m)%4]});
+  });
+  return{
+    teachers:[{id:t1,name:'Дильшод Каримов',phone:'+998 90 111 22 33',subject:'Английский',percent:40},{id:t2,name:'Гульнора Азимова',phone:'+998 91 222 33 44',subject:'Математика',percent:45},{id:t3,name:'Руслан Ли',phone:'+998 93 333 44 55',subject:'Python',percent:50}],
+    groups:[{id:g1,name:'English A1',teacherId:t1,price:450000,days:'Пн, Ср, Пт',time:'09:00',color:0,cap:12},{id:g2,name:'Математика к DTM',teacherId:t2,price:400000,days:'Вт, Чт, Сб',time:'14:00',color:1,cap:10},{id:g3,name:'Python с нуля',teacherId:t3,price:650000,days:'Пн, Ср, Пт',time:'18:00',color:2,cap:8},{id:g4,name:'English Kids',teacherId:t1,price:350000,days:'Вт, Чт, Сб',time:'16:00',color:3,cap:10}],
+    students,payments,attendance:{},
+    leads:[{id:uid(),name:'Фарход Юлдашев',phone:'+998 94 555 66 77',course:'Python',source:'Instagram',status:'new'},{id:uid(),name:'Нодира Хамидова',phone:'+998 90 888 99 00',course:'Английский',source:'Instagram',status:'new'},{id:uid(),name:'Улугбек Расулов',phone:'+998 95 123 45 67',course:'Математика',source:'Реклама',status:'new'},{id:uid(),name:'Малика Рашидова',phone:'+998 97 444 55 66',course:'Английский',source:'Telegram',status:'contacted'},{id:uid(),name:'Ислом Хакимов',phone:'+998 93 321 54 76',course:'Python',source:'Рекомендация',status:'contacted'},{id:uid(),name:'Акмаль Собиров',phone:'+998 99 777 88 99',course:'Математика',source:'Рекомендация',status:'trial'},{id:uid(),name:'Диёра Каюмова',phone:'+998 91 909 80 70',course:'Английский',source:'Telegram',status:'lost'}],
+    settings:{name:'Bright Academy',tagline:'Ташкент, Чиланзар',logo:'',color:BRAND[0],onboarded:true}};
+}
+
+// ================= Brand theming =================
+function applyBrand(s){
+  const c=/^#[0-9a-f]{6}$/i.test(s?.color||'')?s.color:BRAND[0];
+  const r=document.documentElement.style;
+  r.setProperty('--lime',c);r.setProperty('--lime-d',darken(c,.12));r.setProperty('--on-lime',onColor(c));
+  document.title=s?.name?`${s.name} — CRM`:'Ustoz — CRM для учебных центров';
+  const letter=esc((s?.name||'U').trim()[0]||'U');
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${c}"/><text x="32" y="44" font-family="Georgia,serif" font-style="italic" font-size="38" text-anchor="middle" fill="${onColor(c)}">${letter}</text></svg>`;
+  document.getElementById('favicon').href=s?.logo||'data:image/svg+xml,'+encodeURIComponent(svg);
+}
+const markHTML=(s,cls='')=>s?.logo?`<div class="mark img ${cls}"><img src="${s.logo}" alt=""></div>`:`<div class="mark ${cls}">${esc(((s?.name||'U').trim()[0]||'U').toLowerCase())}</div>`;
+function readLogo(file){return new Promise((res,rej)=>{
+  if(!file||!/^image\//.test(file.type))return rej('Нужен файл изображения (PNG, JPG, SVG)');
+  if(file.size>5e6)return rej('Файл больше 5 МБ');
+  const fr=new FileReader();fr.onerror=()=>rej('Не удалось прочитать файл');
+  fr.onload=()=>{const img=new Image();img.onerror=()=>rej('Не удалось открыть изображение');img.onload=()=>{
+    const S=192,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d');
+    const k=Math.min(S/img.width,S/img.height);const w=img.width*k,h=img.height*k;x.drawImage(img,(S-w)/2,(S-h)/2,w,h);
+    res(cv.toDataURL('image/png'))};img.src=fr.result};fr.readAsDataURL(file)})}
+
+// ================= UI helpers =================
+function toast(msg){const t=document.createElement('div');t.className='toast';t.innerHTML=`<span class="ok">${ic('tick',13)}</span>${esc(msg)}`;document.getElementById('toasts').append(t);setTimeout(()=>{t.style.transition='.3s';t.style.opacity=0;setTimeout(()=>t.remove(),300)},2400)}
+function countUp(){document.querySelectorAll('[data-count]').forEach(el=>{const to=+el.dataset.count;const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/900),e=1-Math.pow(1-k,3);el.textContent=num(to*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
+const $v=h=>{const v=document.getElementById('view');if(v){v.innerHTML=h;countUp()}};
+function closeLayer(){document.getElementById('layer').innerHTML='';document.body.classList.remove('lock')}
+function openLayer(h){document.getElementById('layer').innerHTML=h;document.body.classList.add('lock')}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeLayer();closeNav()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&db?.settings?.onboarded&&me){e.preventDefault();openPalette()}});
+
+function ask(title,text,okLabel,onOk,danger=true){
+  window._ok=()=>{closeLayer();onOk&&onOk()};
+  openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="dialog" role="dialog"><h2>${title}</h2><p>${text}</p><div class="row">${onOk?`<button class="btn" onclick="closeLayer()">Отмена</button>`:''}<button class="btn ${danger?'red':'ink'}" onclick="_ok()">${okLabel}</button></div></div>`)}
+
+function drawer(title,hint,fields,onSave,values={}){
+  const html=fields.map(f=>{const v=values[f.k]??f.def??'';let inp;
+    if(f.type==='select')inp=`<select name="${f.k}" id="f_${f.k}">${f.opts.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
+    else if(f.type==='textarea')inp=`<textarea class="input" name="${f.k}" rows="3">${esc(v)}</textarea>`;
+    else if(f.type==='colors')inp=`<div class="swatches">${GCOL.map((c,i)=>`<label><input type="radio" name="${f.k}" value="${i}" ${+v===i?'checked':''}><span style="background:${c}"></span></label>`).join('')}</div>`;
+    else if(f.type==='days'){const on=parseDays(v);inp=`<div class="daypick">${WEEK.map(d=>`<label><input type="checkbox" name="${f.k}" value="${d}" ${on.includes(d)?'checked':''}><span>${d}</span></label>`).join('')}</div>`}
+    else inp=`<input class="input" id="f_${f.k}" name="${f.k}" type="${f.type||'text'}" value="${esc(v)}" ${f.req?'required':''} ${f.type==='number'?'min="0" step="any" inputmode="numeric"':''} ${f.type==='tel'?'inputmode="tel"':''}>`;
+    return `<div class="field"><label class="l">${f.l}</label>${inp}</div>`}).join('');
+  openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="drawer" role="dialog"><button class="btn icon ghost x" onclick="closeLayer()" aria-label="Закрыть">${ic('x')}</button><h2>${title}</h2><div class="hint">${hint||''}</div><form id="df" novalidate>${html}<div class="err" id="ferr" style="color:var(--coral);font-weight:600;font-size:13px"></div><div class="foot"><button type="button" class="btn" onclick="closeLayer()">Отмена</button><button class="btn ink">Сохранить</button></div></form></div>`);
+  const form=document.getElementById('df');
+  if(matchMedia('(min-width:901px)').matches)setTimeout(()=>form.querySelector('input.input,select')?.focus(),60);
+  form.onsubmit=async e=>{e.preventDefault();const fd=new FormData(form);const d={};
+    for(const f of fields){
+      if(f.type==='days')d[f.k]=fd.getAll(f.k).join(', ');
+      else d[f.k]=String(fd.get(f.k)??'').trim();
+      if(f.type==='number'||f.type==='colors')d[f.k]=Math.max(0,+d[f.k]||0);
+      if(f.req&&!d[f.k]){document.getElementById('ferr').textContent=`Заполните поле «${f.l}»`;return}
+      if(f.min&&d[f.k]<f.min){document.getElementById('ferr').textContent=`«${f.l}» должно быть больше ${f.min-1}`;return}
+      if(f.type==='days'&&f.req&&!d[f.k]){document.getElementById('ferr').textContent='Выберите хотя бы один день';return}
+    }
+    const btn=form.querySelector('.foot .ink');btn.disabled=true;let msg;
+    try{msg=await onSave(d)}catch(ex){document.getElementById('ferr').textContent='Ошибка: '+(ex?.message||ex);msg=false}finally{btn.disabled=false}
+    if(msg===false)return;save();closeLayer();render();toast(msg||'Сохранено')};
+  return form;
+}
+const groupOpts=()=>[['','— без группы —'],...db.groups.map(g=>[g.id,g.name])];
+const byId=(a,id)=>db[a].find(x=>x.id===id);
+const groupOf=s=>s&&byId('groups',s.groupId);
+const gColor=g=>GCOL[(g?.color??0)%GCOL.length];
+const paidIn=(sid,m)=>db.payments.filter(p=>p.studentId===sid&&ym(p.date)===m).reduce((a,p)=>a+ +p.amount,0);
+const debtOf=(s,m=ym())=>{const g=groupOf(s);return g?Math.max(0,g.price-paidIn(s.id,m)):0};
+const income=m=>db.payments.filter(p=>ym(p.date)===m).reduce((a,p)=>a+ +p.amount,0);
+const expected=()=>db.students.reduce((a,s)=>a+(groupOf(s)?.price||0),0);
+function confirmDel(arr,id){
+  const x=byId(arr,id);const name=x?.name||(arr==='payments'?`платёж ${fmt(x?.amount)}`:'запись');
+  const extra=arr==='students'?' Его платежи тоже будут удалены.':arr==='groups'?' Студенты останутся, но без группы.':arr==='teachers'?' Его группы останутся без учителя.':'';
+  ask('Удалить?',`«${esc(name)}» будет удалён без возможности восстановления.${extra}`,'Удалить',()=>{
+    db[arr]=db[arr].filter(x=>x.id!==id);
+    if(arr==='students'){db.payments=db.payments.filter(p=>p.studentId!==id);Object.values(db.attendance).forEach(r=>delete r[id])}
+    if(arr==='groups')db.students.forEach(s=>{if(s.groupId===id)s.groupId=''});
+    if(arr==='teachers')db.groups.forEach(g=>{if(g.teacherId===id)g.teacherId=''});
+    save();render();toast('Удалено')})}
+
+// ================= Boot / auth =================
+const isImp=()=>!!sessionStorage.getItem(IMP);
+const isDemo=()=>me?.id==='demo';
+const loading=t=>{document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line);text-align:center">${markHTML({name:'u'})}<p style="margin-top:14px">${t||'Загружаем кабинет…'}</p></div></div>`};
+const noBackend=()=>{document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line)">${markHTML({name:'u'})}<h2>Нет связи с сервером</h2><p>Не удалось загрузить Ustoz. Проверьте интернет и обновите страницу.</p><button class="btn ink block" onclick="location.reload()">Обновить</button></div></div>`};
+function rowToMe(r,user){return{id:r.owner_id,centerId:r.id,email:r.owner_email||user?.email||'',name:r.owner_name||user?.user_metadata?.name||'Администратор',plan:r.plan,paidUntil:r.paid_until,status:r.status,updatedAt:r.updated_at}}
+function rowToDb(r){const base=emptyData();return{...base,...(r.data||{}),settings:{...base.settings,name:r.name||'',tagline:r.tagline||'',logo:r.logo||'',color:r.color||BRAND[0],onboarded:!!r.onboarded}}}
+let bootSeq=0;
+async function boot(){
+  closeLayer();closeNav();
+  if(location.hash.startsWith('#owner'))return ownerBoot();
+  if(!sb)return noBackend();
+  if(mode==='app'&&isDemo()&&db){shell();return render()} // demo sandbox stays in memory
+  await flush();
+  mode='app';const seq=++bootSeq;
+  const{data:{session}}=await sb.auth.getSession();
+  if(seq!==bootSeq)return;
+  if(!session){me=null;db=null;sessionStorage.removeItem(IMP);applyBrand(null);return authView(authMode)}
+  loading();
+  const imp=sessionStorage.getItem(IMP);
+  const[{data:rows,error}]=await Promise.all([imp?sb.from('centers').select('*').eq('id',imp):sb.from('centers').select('*').eq('owner_id',session.user.id),loadPlans()]);
+  if(seq!==bootSeq)return;
+  if(error){me=null;db=null;return lockScreen('Нет связи с сервером','Не удалось загрузить кабинет. Проверьте интернет и попробуйте ещё раз.',true)}
+  const r=rows?.[0];
+  if(!r){me={id:session.user.id,email:session.user.email,name:session.user.user_metadata?.name||''};db=null;applyBrand(null);
+    return lockScreen('Кабинет не найден','Для этого аккаунта нет учебного центра — возможно, его удалил владелец платформы. Напишите в поддержку Ustoz.')}
+  me=rowToMe(r,session.user);db=rowToDb(r);
+  applyBrand(db.settings);
+  if(!imp){
+    if(me.status==='blocked')return lockScreen('Доступ приостановлен','Кабинет временно заблокирован владельцем платформы. Свяжитесь с поддержкой Ustoz — ваши данные сохранены.');
+    if(daysLeft(me)<0)return lockScreen('Подписка закончилась',`Тариф «${esc(planOf(me).name)}» закончился ${fmtDate(me.paidUntil)}. Продлите подписку, чтобы продолжить работу — все данные сохранены.`);
+  }
+  if(!db.settings.onboarded)return wizStart();
+  shell();render();
+}
+const authErr=m=>{m=String(m||'');
+  if(/invalid login/i.test(m))return 'Неверный email или пароль';
+  if(/not confirmed/i.test(m))return 'Email ещё не подтверждён — откройте письмо от Ustoz и нажмите ссылку';
+  if(/already registered|already exists/i.test(m))return 'Такой email уже зарегистрирован — войдите';
+  if(/rate limit|too many/i.test(m))return 'Слишком много попыток. Подождите минуту и попробуйте снова';
+  if(/password/i.test(m)&&/least|short|weak/i.test(m))return 'Пароль слишком простой — минимум 6 символов';
+  if(/fetch|network/i.test(m))return 'Нет связи с сервером — проверьте интернет';
+  return 'Ошибка: '+m};
+const appUrl=()=>location.origin+location.pathname;
+let authMode='login';
+function authView(mode,notice){
+  authMode=mode;
+  document.getElementById('root').innerHTML=`<div class="auth">
+  <div class="art"><div class="blob" style="width:420px;height:420px;background:var(--lime);opacity:.18;left:-120px;bottom:-160px"></div><div class="blob" style="width:300px;height:300px;background:#7C6CF2;opacity:.35;right:-80px;top:-60px"></div>
+    <div class="logo-row">${markHTML({name:'u'})}Ustoz</div>
+    <div class="floaty" style="top:22%;right:10%">${av('Азиз Каримов')}<div><b>+450 000 сум</b><span>Оплата через Click</span></div></div>
+    <div class="floaty" style="top:40%;right:28%;animation-delay:-3s"><div class="mark" style="width:34px;height:34px;font-size:18px">✓</div><div><b>12 из 12</b><span>пришли на урок</span></div></div>
+    <h1>Учебный центр <em>под вашим</em> брендом.</h1>
+    <p>Студенты, группы, оплаты, посещаемость и заявки — в одном месте. Ваш логотип, ваше название, ваши цвета.</p></div>
+  <div class="form-side"><div class="box">
+    <h2>${mode==='login'?'С возвращением':mode==='reset'?'Восстановить пароль':'Создать аккаунт'}</h2><div class="sub">${mode==='login'?'Войдите в кабинет учебного центра':mode==='reset'?'Пришлём ссылку для нового пароля на почту':'Займёт меньше минуты'}</div>
+    ${mode!=='reset'?`<div class="tabs"><button class="${mode==='login'?'on':''}" onclick="authView('login')">Вход</button><button class="${mode==='signup'?'on':''}" onclick="authView('signup')">Регистрация</button></div>`:''}
+    ${notice?`<div class="note" style="margin:0 0 14px;color:var(--ink);background:var(--lime-soft,var(--paper))">${notice}</div>`:''}
+    <form id="af" novalidate>
+      ${mode==='signup'?`<div class="field"><label class="l">Ваше имя</label><input class="input" name="name" autocomplete="name" placeholder="Например, Алишер"></div>`:''}
+      <div class="field"><label class="l">Email</label><input class="input" name="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+      ${mode!=='reset'?`<div class="field"><label class="l">Пароль</label><input class="input" name="password" type="password" autocomplete="${mode==='login'?'current-password':'new-password'}" placeholder="${mode==='signup'?'Минимум 6 символов':''}"></div>`:''}
+      <div class="err" id="aerr" style="color:var(--coral);font-weight:600;font-size:13px;min-height:18px;margin-bottom:8px"></div>
+      <button class="btn ink block" style="padding:14px">${mode==='login'?'Войти':mode==='reset'?'Отправить ссылку':'Создать аккаунт'} ${ic('arrow',16)}</button>
+    </form>
+    ${mode==='login'?`<button class="btn ghost sm" style="margin-top:8px;color:var(--muted)" onclick="authView('reset')">Забыли пароль?</button>`:''}
+    ${mode==='reset'?`<button class="btn ghost sm" style="margin-top:8px" onclick="authView('login')">${ic('back',14)}Назад ко входу</button>`:''}
+    <div class="or">или</div>
+    <button class="btn block" style="padding:13px" onclick="demoLogin()">${ic('sparkle',16)}Посмотреть демо-центр</button>
+    <a href="#owner" class="btn ghost sm" style="margin-top:14px;color:var(--muted)">${ic('settings',14)}Вход для владельца платформы</a>
+  </div></div></div>`;
+  const form=document.getElementById('af');
+  form.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(form));const err=t=>document.getElementById('aerr').textContent=t;
+    const email=String(f.email||'').trim().toLowerCase(),pw=String(f.password||'');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return err('Введите корректный email');
+    if(mode==='signup'){if(!String(f.name||'').trim())return err('Введите имя');if(pw.length<6)return err('Пароль должен быть не короче 6 символов')}
+    if(mode==='login'&&!pw)return err('Введите пароль');
+    const btn=form.querySelector('button');btn.disabled=true;err('');
+    try{
+      if(mode==='reset'){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:appUrl()});if(error)return err(authErr(error.message));
+        return authView('login',`Если ${esc(email)} зарегистрирован, на него придёт письмо со ссылкой для нового пароля.`)}
+      if(mode==='signup'){
+        const{data,error}=await sb.auth.signUp({email,password:pw,options:{data:{name:String(f.name).trim()},emailRedirectTo:appUrl()}});
+        if(error)return err(authErr(error.message));
+        if(data.user&&!data.user.identities?.length)return err('Такой email уже зарегистрирован — войдите');
+        if(!data.session)return authView('login',`Мы отправили письмо на <b>${esc(email)}</b>. Откройте его и нажмите ссылку, чтобы подтвердить почту — после этого войдите.`);
+        return boot()}
+      const{data,error}=await sb.auth.signInWithPassword({email,password:pw});
+      if(error)return err(authErr(error.message));
+      await boot();if(document.getElementById('nav'))toast('Добро пожаловать, '+(data.user.user_metadata?.name||''));
+    }catch(ex){err(authErr(ex?.message))}finally{btn.disabled=false}};
+}
+function demoLogin(){
+  // In-memory sandbox: nothing is sent to the server
+  mode='app';sessionStorage.removeItem(IMP);
+  me={id:'demo',centerId:null,email:'demo',name:'Демо-администратор',plan:'pro',paidUntil:'2099-12-31',status:'active'};
+  db=seed();db.settings={...emptyData().settings,...db.settings,onboarded:true};
+  applyBrand(db.settings);location.hash='dashboard';shell();render();
+  toast('Это демо: изменения не сохраняются');
+}
+async function logout(){
+  closeLayer();
+  if(isDemo()){me=null;db=null;return boot()}
+  await flush();
+  if(isImp()){sessionStorage.removeItem(IMP);me=null;db=null;history.replaceState(null,'','#owner/centers');return boot()}
+  me=null;db=null;await sb?.auth.signOut();history.replaceState(null,'','#');boot();
+}
+function lockScreen(title,text,retry){
+  document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line)">${markHTML(db?.settings||{name:'u'})}
+  <h2>${title}</h2><p>${text}</p><div style="display:flex;gap:10px;flex-wrap:wrap">${retry?`<button class="btn" style="flex:1" onclick="boot()">Повторить</button>`:''}<button class="btn ink" style="flex:1" onclick="logout()">${ic(isImp()?'back':'logout',16)}${isImp()?'В админку':'Выйти'}</button></div>
+  ${me?.email?`<div class="note">Кабинет: <b>${esc(db?.settings?.name||me.email)}</b> · ${esc(me.email)}</div>`:''}</div></div>`}
+// Password recovery link from email: ask for a new password
+sb?.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(newPasswordView,0)});
+function newPasswordView(){
+  document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line)">${markHTML({name:'u'})}
+  <h2>Новый пароль</h2><p>Придумайте новый пароль для входа в Ustoz.</p>
+  <form id="npf" novalidate><div class="field"><label class="l">Новый пароль</label><input class="input" type="password" name="p1" autocomplete="new-password" placeholder="Минимум 6 символов"></div>
+  <div id="nperr" style="color:var(--coral);font-weight:600;font-size:13px;min-height:18px;margin-bottom:8px"></div><button class="btn ink block">Сохранить</button></form></div></div>`;
+  const f=document.getElementById('npf');f.onsubmit=async e=>{e.preventDefault();const err=t=>document.getElementById('nperr').textContent=t;
+    if(f.p1.value.length<6)return err('Минимум 6 символов');
+    const{error}=await sb.auth.updateUser({password:f.p1.value});if(error)return err(authErr(error.message));
+    history.replaceState(null,'','#dashboard');await boot();toast('Пароль изменён')}}
+
+// ================= Onboarding wizard =================
+let wiz;
+function wizStart(){wiz={step:1,name:db.settings.name||'',tagline:db.settings.tagline||'',logo:db.settings.logo||'',color:db.settings.color||BRAND[0],start:'demo'};wizRender()}
+function wizRender(){
+  applyBrand({...wiz,name:wiz.name||'U'});
+  const S=wiz.step,titles=['','Как называется ваш центр?','Добавьте логотип','Выберите цвет бренда','С чего начнём?'];
+  const leads=['','Название увидят ваши сотрудники, студенты — на квитанциях и в напоминаниях.','Квадратный PNG или SVG смотрится лучше всего. Можно пропустить — сделаем знак из первой буквы.','Этот цвет будет на кнопках, в меню и на графиках. Изменить можно в любой момент.','Демо-данные помогут быстро разобраться. Их можно очистить в настройках.'];
+  let body='';
+  if(S===1)body=`<div class="field"><label class="l">Название учебного центра</label><input class="input" id="w_name" maxlength="40" placeholder="Например, Bright Academy" value="${esc(wiz.name)}"></div>
+    <div class="field"><label class="l">Город или слоган <span style="font-weight:500">(необязательно)</span></label><input class="input" id="w_tag" maxlength="50" placeholder="Ташкент, Юнусабад" value="${esc(wiz.tagline)}"></div>`;
+  if(S===2)body=`<label class="drop" id="w_drop">${markHTML(wiz,'lg')}<div><b style="font-size:15px">${wiz.logo?'Логотип загружен':'Загрузите логотип'}</b><div style="color:var(--muted);font-size:13px;margin-top:4px">Перетащите файл сюда или нажмите, чтобы выбрать · до 5 МБ</div></div><input type="file" accept="image/*" hidden id="w_file"></label>
+    ${wiz.logo?`<button class="btn sm ghost" style="margin-top:10px" onclick="wiz.logo='';wizRender()">${ic('trash',14)}Убрать логотип</button>`:''}<div class="err" id="w_err" style="color:var(--coral);font-weight:600;margin-top:10px"></div>`;
+  if(S===3)body=`<div class="swatches" style="gap:10px">${BRAND.map(c=>`<label><input type="radio" name="bc" value="${c}" ${c.toLowerCase()===wiz.color.toLowerCase()?'checked':''} onchange="wiz.color=this.value;applyBrand({...wiz});wizMock()"><span style="background:${c};width:46px;height:46px;border-radius:14px"></span></label>`).join('')}
+    <label title="Свой цвет" style="position:relative"><input type="color" value="${wiz.color}" oninput="wiz.color=this.value;document.querySelectorAll('[name=bc]').forEach(r=>r.checked=false);applyBrand({...wiz});wizMock()" style="width:46px;height:46px;border:1px solid var(--line);border-radius:14px;padding:3px;background:var(--surface);cursor:pointer"></label></div>
+    <p style="color:var(--muted);font-size:13px;margin-top:14px">Последний квадрат — любой свой цвет.</p>`;
+  if(S===4)body=`<div class="pick"><button class="${wiz.start==='demo'?'on':''}" onclick="wiz.start='demo';wizRender()">${ic('sparkle',22)}<b>С демо-данными</b><span>16 студентов, 4 группы, оплаты за полгода</span></button>
+    <button class="${wiz.start==='empty'?'on':''}" onclick="wiz.start='empty';wizRender()">${ic('file',22)}<b>С чистого листа</b><span>Добавлю своих учителей, группы и студентов</span></button></div>`;
+  document.getElementById('root').innerHTML=`<div class="wiz"><div class="left">
+    <div style="display:flex;align-items:center;justify-content:space-between"><div class="logo-row" style="display:flex;align-items:center;gap:10px;font-weight:800">${markHTML({name:'u'})}Ustoz</div><button class="btn sm ghost" onclick="logout()">${ic('logout',15)}Выйти</button></div>
+    <div class="steps">${[1,2,3,4].map(i=>`<i class="${i<=S?'on':''}"></i>`).join('')}</div>
+    <div class="step-n">Шаг ${S} из 4</div><h2>${titles[S]}</h2><div class="lead">${leads[S]}</div>
+    <div class="body">${body}</div>
+    <div class="nav">${S>1?`<button class="btn" onclick="wiz.step--;wizRender()">${ic('back',16)}Назад</button>`:''}${S===2&&!wiz.logo?`<button class="btn ghost" onclick="wiz.step++;wizRender()">Пропустить</button>`:''}
+    <button class="btn ink" style="min-width:160px" onclick="wizNext()">${S===4?'Открыть кабинет':'Далее'} ${ic('arrow',16)}</button></div></div>
+    <div class="right"><div class="blob" style="width:380px;height:380px;background:var(--lime);opacity:.25;right:-100px;bottom:-120px"></div><div class="mock" id="mock"></div></div></div>`;
+  wizMock();
+  if(S===1){const n=document.getElementById('w_name'),t=document.getElementById('w_tag');n.oninput=()=>{wiz.name=n.value;applyBrand({...wiz,name:wiz.name||'U'});wizMock()};t.oninput=()=>{wiz.tagline=t.value;wizMock()};n.onkeydown=t.onkeydown=e=>{if(e.key==='Enter')wizNext()};if(matchMedia('(min-width:901px)').matches)n.focus()}
+  if(S===2){const d=document.getElementById('w_drop'),f=document.getElementById('w_file');
+    const take=file=>readLogo(file).then(u=>{wiz.logo=u;wizRender()},m=>document.getElementById('w_err').textContent=m);
+    f.onchange=()=>take(f.files[0]);d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');d.ondrop=e=>{e.preventDefault();d.classList.remove('over');take(e.dataTransfer.files[0])}}
+}
+function wizMock(){const m=document.getElementById('mock');if(!m)return;const n=wiz.name||'Ваш центр';
+  m.innerHTML=`<div class="ms"><div class="b">${markHTML({...wiz,name:n})}<span>${esc(n)}</span></div><i class="on">Обзор</i><i>Заявки</i><i>Студенты</i><i>Группы</i><i>Платежи</i></div>
+  <div class="mm"><h4>Добрый день, <em style="color:var(--muted)">${esc(n)}</em></h4><div class="mh"><small>ДОХОД</small><b>4 800 000</b><svg viewBox="0 0 200 40" style="width:100%;height:34px"><path d="M0 32 C30 30 40 14 70 18 S120 8 140 12 S180 4 200 6" fill="none" style="stroke:var(--lime)" stroke-width="3"/></svg></div>
+  <div class="mr"><div style="background:var(--surface);border:1px solid var(--line)">Студенты<br><b style="font-size:18px">16</b></div><div style="background:var(--lime);color:var(--on-lime)">Заявки<br><b style="font-size:18px">7</b></div></div>
+  <span class="mbtn">+ Принять оплату</span>${wiz.tagline?`<div style="font-size:10px;color:var(--muted);margin-top:8px">${esc(wiz.tagline)}</div>`:''}</div>`}
+async function wizNext(){
+  if(wiz.step===1&&!wiz.name.trim()){const n=document.getElementById('w_name');n.focus();n.style.borderColor='var(--coral)';n.placeholder='Введите название, чтобы продолжить';return}
+  if(wiz.step<4){wiz.step++;return wizRender()}
+  const base=wiz.start==='demo'?seed():emptyData();
+  db={...base,settings:{name:wiz.name.trim(),tagline:wiz.tagline.trim(),logo:wiz.logo,color:wiz.color,onboarded:true}};
+  save();await flush();if(dirty||!document.querySelector('.wiz'))return;history.replaceState(null,'','#dashboard');shell();render();toast(`Кабинет «${db.settings.name}» готов`);
+}
+
+// ================= App shell =================
+const ROUTES=[['dashboard','home','Обзор'],['leads','target','Заявки'],['students','cap','Студенты'],['groups','layers','Группы'],['teachers','briefcase','Учителя'],['attendance','check','Посещаемость'],['payments','wallet','Платежи'],['debtors','alert','Должники'],['settings','settings','Настройки']];
+function shell(){
+  const s=db.settings;
+  document.getElementById('root').innerHTML=`<div class="app" id="app">
+  <div class="navscrim" onclick="closeNav()"></div>
+  <aside><div class="brand">${markHTML(s)}<div class="t"><b>${esc(s.name)}</b><small>${esc(s.tagline||'на платформе Ustoz')}</small></div><button class="btn icon ghost side-close" onclick="closeNav()" aria-label="Закрыть меню">${ic('x')}</button></div>
+    <nav id="nav"></nav>
+    <div class="side-card">${(()=>{const p=planOf(me),dl=daysLeft(me);return `<b>Тариф «${esc(p.name)}»</b><p>${unlimited(me)?'Без ограничений по сроку':dl===0?'Заканчивается сегодня':dl<0?'Подписка закончилась':`Осталось ${dl} ${pl(dl,['день','дня','дней'])} · до ${fmtDate(me.paidUntil)}`}</p>`})()}<p>Быстрый поиск — <kbd>Ctrl K</kbd></p></div></aside>
+  <main>${isDemo()?`<div class="imp">${ic('sparkle',16)}<span>Демо-режим: изменения не сохраняются</span><button class="btn sm" onclick="authMode='signup';logout()">Создать свой центр</button></div>`:''}${isImp()?`<div class="imp">${ic('settings',16)}<span>Режим владельца: вы в кабинете «${esc(s.name||me.email)}»</span><button class="btn sm" onclick="logout()">${ic('back',14)}В админку</button></div>`:''}<div class="top">
+    <button class="btn icon burger" onclick="openNav()" aria-label="Меню">${ic('menu')}</button>
+    <div class="mobile-brand">${markHTML(s)}<span>${esc(s.name)}</span></div>
+    <div class="search" onclick="openPalette()" role="button" aria-label="Поиск">${ic('search')}<span class="lbl">Найти студента, группу, раздел…</span><kbd>Ctrl K</kbd></div>
+    <div class="spacer"></div>
+    <button class="btn lime pay" onclick="addPayment()" aria-label="Принять оплату">${ic('wallet')}<span class="lbl">Принять оплату</span></button>
+    <button class="me" onclick="profileMenu()" aria-label="Профиль">${esc(initials(me.name))}</button>
+  </div><div id="view"></div></main></div>`;
+}
+function openNav(){document.getElementById('app')?.classList.add('nav-open');document.body.classList.add('lock')}
+function closeNav(){const a=document.getElementById('app');if(a?.classList.contains('nav-open')){a.classList.remove('nav-open');document.body.classList.remove('lock')}}
+function profileMenu(){openLayer(`<div class="scrim clear" onclick="closeLayer()"></div><div class="popover"><div class="who"><b>${esc(me.name)}</b><span>${esc(me.id==='demo'?'Демо-аккаунт':me.email)}</span></div>
+  <a href="#settings" onclick="closeLayer()">${ic('palette',16)}Бренд и настройки</a><button onclick="logout()">${ic('logout',16)}Выйти</button></div>`)}
+const cur=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'dashboard'};
+function render(){
+  if(mode==='owner')return ownerRender();
+  if(!document.getElementById('nav'))return;
+  closeNav();
+  const c=cur(),badge={debtors:db.students.filter(s=>debtOf(s)>0).length,leads:db.leads.filter(l=>l.status==='new').length};
+  document.getElementById('nav').innerHTML=`<div class="navlbl">Управление</div>`+ROUTES.map(([k,i,t],ix)=>(ix===5?`<div class="navlbl">Финансы и учёт</div>`:'')+(ix===8?`<div class="navlbl">Система</div>`:'')+`<a href="#${k}" class="${c===k?'active':''}">${ic(i)}${t}${badge[k]?`<span class="cnt">${badge[k]}</span>`:''}</a>`).join('');
+  V[c]();
+}
+window.addEventListener('hashchange',()=>{
+  const toOwner=location.hash.startsWith('#owner');
+  if(toOwner!==(mode==='owner'))return boot();
+  if(mode==='owner'){if(document.getElementById('onav'))ownerRender();window.scrollTo({top:0});return}
+  if(db?.settings?.onboarded&&me&&document.getElementById('nav')){render();window.scrollTo({top:0})}});
+const V={};
+const head=(title,sub,btn='')=>`<div class="hero-title"><div style="min-width:0"><h1>${title}</h1><div class="sub">${sub}</div></div>${btn?`<div class="btns">${btn}</div>`:''}</div>`;
+const emptyState=(t,s,btn='')=>`<div class="empty"><div class="e">${t}</div>${s}${btn?`<div style="margin-top:18px">${btn}</div>`:''}</div>`;
+
+// ================= Dashboard =================
+function areaChart(vals){
+  const W=600,H=170,P=8,max=Math.max(...vals,1)*1.15;
+  const pts=vals.map((v,i)=>[P+i*(W-2*P)/(vals.length-1),H-P-(v/max)*(H-2*P)]);
+  let d=`M${pts[0][0]},${pts[0][1]}`;
+  for(let i=1;i<pts.length;i++){const[x0,y0]=pts[i-1],[x1,y1]=pts[i],cx=(x0+x1)/2;d+=` C${cx},${y0} ${cx},${y1} ${x1},${y1}`}
+  const area=d+` L${pts.at(-1)[0]},${H} L${pts[0][0]},${H} Z`,[lx,ly]=pts.at(-1);
+  return `<div style="position:relative"><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--lime);stop-opacity:.45"/><stop offset="1" style="stop-color:var(--lime);stop-opacity:0"/></linearGradient></defs>
+  ${[.25,.5,.75].map(k=>`<line x1="0" x2="${W}" y1="${H*k}" y2="${H*k}" stroke="#2B2C32" stroke-dasharray="3 6" vector-effect="non-scaling-stroke"/>`).join('')}
+  <path d="${area}" fill="url(#ga)"/><path d="${d}" fill="none" style="stroke:var(--lime)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
+  <span style="position:absolute;left:calc(${lx/W*100}% - 7px);top:calc(${ly/H*170}px + 3px);width:14px;height:14px;border-radius:50%;background:var(--lime);border:3px solid var(--ink)"></span></div>`;
+}
+V.dashboard=()=>{
+  const now=new Date(),s=db.settings;
+  const months=[...Array(6)].map((_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-5+i,1);return[iso(d).slice(0,7),MON[d.getMonth()]]});
+  const vals=months.map(([k])=>income(k)),inc=vals.at(-1),exp=expected();
+  const pct=exp?Math.round(inc/exp*100):0;
+  const debtors=db.students.filter(x=>debtOf(x)>0),debt=debtors.reduce((a,x)=>a+debtOf(x),0);
+  const lessons=db.groups.filter(g=>hasDay(g,WD[now.getDay()])).sort((a,b)=>a.time.localeCompare(b.time));
+  const recent=[...db.payments].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  const lmax=Math.max(1,...LST.map(([k])=>db.leads.filter(l=>l.status===k).length));
+  const h=now.getHours(),greet=h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
+  const C=2*Math.PI*54;
+  const pm=months.at(-2)[0],dd=String(now.getDate()).padStart(2,'0');
+  const prevSame=db.payments.filter(p=>ym(p.date)===pm&&p.date.slice(8)<=dd).reduce((a,p)=>a+ +p.amount,0);
+  const growth=prevSame?Math.round((inc-prevSame)/prevSame*100):null;
+  const isEmpty=!db.students.length&&!db.groups.length;
+  $v(`${head(`${greet}, <em>${esc(s.name)}</em>`,`Сегодня ${WD_FULL[now.getDay()]}, ${now.getDate()} ${MONTHS_GEN[now.getMonth()]} · ${lessons.length?`${lessons.length} ${pl(lessons.length,['занятие','занятия','занятий'])} в расписании`:'занятий нет'}`)}
+  ${isEmpty?`<div class="card accent-card rise" style="margin-bottom:16px;padding:28px"><div class="eyebrow">${ic('sparkle',14)}Первые шаги</div><h2 style="font-family:var(--serif);font-weight:400;font-size:34px;margin:10px 0 18px;line-height:1">Настроим центр за 3 шага</h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ink" onclick="editTeacher()">1. Добавить учителя</button><button class="btn" onclick="editGroup()">2. Создать группу</button><button class="btn" onclick="editStudent()">3. Записать студента</button></div></div>`:''}
+  <div class="bento rise">
+    <div class="card hero s8"><div class="blob" style="width:260px;height:260px;background:var(--lime);opacity:.18;right:-60px;top:-90px"></div>
+      <div class="head"><div><div class="eyebrow">Доход · ${MONTHS[now.getMonth()]}</div><div class="big"><span data-count="${inc}">0</span><small>сум</small></div></div>
+      ${growth!==null?`<span class="chip c-ink" title="Сравнение с теми же днями прошлого месяца">${ic(growth>=0?'up':'down',14)}${growth>=0?'+':''}${growth}% к 1–${now.getDate()} ${MONTHS_GEN[(now.getMonth()+11)%12]}</span>`:''}</div>
+      ${areaChart(vals)}<div class="months">${months.map(([,l])=>`<span>${l}</span>`).join('')}</div></div>
+    <div class="card s4"><div class="eyebrow">Собрано за месяц</div>
+      <div class="ring-wrap"><div class="ring"><svg width="128" height="128" viewBox="0 0 128 128"><circle cx="64" cy="64" r="54" stroke="#EEE9DD" stroke-width="14" fill="none"/><circle id="ringc" cx="64" cy="64" r="54" stroke="#141519" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><div class="val">${pct}%</div></div>
+      <div><div style="font-weight:800;font-size:17px">${short(inc)}</div><div style="color:var(--muted);font-size:12.5px">из ${short(exp)} сум</div><div style="margin-top:10px;font-weight:800;font-size:17px;color:var(--coral)">${short(Math.max(0,exp-inc))}</div><div style="color:var(--muted);font-size:12.5px">ещё ожидается</div></div></div></div>
+    <div class="card s4"><div class="eyebrow">${ic('cap',14)}Студенты</div><div class="big" data-count="${db.students.length}">0</div>
+      <div class="stack">${db.students.slice(0,6).map(x=>av(x.name)).join('')}${db.students.length>6?`<div class="av" style="background:var(--ink);color:#fff">+${db.students.length-6}</div>`:''}</div>
+      <div style="color:var(--muted);font-size:12.5px;margin-top:12px">${db.groups.length} ${pl(db.groups.length,['группа','группы','групп'])} · ${db.teachers.length} ${pl(db.teachers.length,['учитель','учителя','учителей'])}</div></div>
+    <div class="card debt-card s4"><div class="blob" style="width:160px;height:160px;background:#fff;opacity:.18;right:-40px;bottom:-60px"></div><div class="eyebrow">${ic('alert',14)}Задолженность</div><div class="big"><span data-count="${debt}">0</span><small>сум</small></div>
+      <div style="margin-top:6px;font-weight:600">${debtors.length?`${debtors.length} ${pl(debtors.length,['студент не оплатил','студента не оплатили','студентов не оплатили'])}`:'Все оплатили'}</div>${debtors.length?`<a href="#debtors" class="btn sm">Напомнить ${ic('arrow',14)}</a>`:''}</div>
+    <div class="card accent-card s4"><div class="eyebrow">${ic('target',14)}Воронка заявок</div>
+      <div class="funnel">${LST.map(([k,l])=>{const n=db.leads.filter(x=>x.status===k).length;return `<div class="f"><span class="lb">${l}</span><div class="track"><div class="fill" style="width:${Math.max(14,n/lmax*100)}%">${n}</div></div></div>`}).join('')}</div></div>
+    <div class="card s7"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="eyebrow">${ic('clock',14)}Расписание на сегодня</div>${lessons.length?`<a href="#attendance" class="btn sm ghost">Отметить ${ic('arrow',14)}</a>`:''}</div>
+      <div class="timeline">${lessons.length?lessons.map(g=>{const n=db.students.filter(x=>x.groupId===g.id).length,t=byId('teachers',g.teacherId);return `<div class="lesson"><div class="t">${esc(g.time)}</div><div class="bar" style="background:${gColor(g)}"></div><div class="info"><div class="n">${esc(g.name)}</div><div class="m">${esc(t?.name||'Без учителя')} · ${n} ${pl(n,['студент','студента','студентов'])}</div></div><span class="chip" style="background:${gColor(g)};color:#141519">${parseDays(g.days).join(' ')}</span></div>`}).join(''):emptyState('Выходной','Сегодня занятий нет')}</div></div>
+    <div class="card s5"><div class="eyebrow">${ic('wallet',14)}Последние оплаты</div>
+      <div class="feed" style="margin-top:8px">${recent.length?recent.map(p=>{const x=byId('students',p.studentId);return `<div class="row">${av(x?.name||'?')}<div style="min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x?.name||'Удалённый студент')}</div><div style="font-size:12px;color:var(--muted)">${esc(p.method)} · ${fmtDay(p.date)}</div></div><div class="amt">+${short(p.amount)}</div></div>`}).join(''):emptyState('Пока пусто','Здесь появятся оплаты')}</div></div>
+  </div>`);
+  setTimeout(()=>{const r=document.getElementById('ringc');if(r)r.style.strokeDashoffset=C*(1-Math.min(1,pct/100))},80);
+};
+
+// ================= Leads =================
+const LST=[['new','Новые','#C9BFFF'],['contacted','Связались','#A9D4FF'],['trial','Пробный урок','#9FE0C9'],['lost','Отказ','#FFB199']];
+V.leads=()=>{
+  $v(`${head('Заявки','Перетаскивайте карточки между колонками или меняйте этап в списке',`<button class="btn ink" onclick="editLead()">${ic('plus')}Новая заявка</button>`)}
+  <div class="kanban rise">${LST.map(([st,t,c])=>{const ls=db.leads.filter(l=>l.status===st);return `<div class="kcol" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="dropLead(event,'${st}',this)">
+  <h3><span class="dot" style="color:${c};width:10px;height:10px"></span>${t}<span class="n">${ls.length}</span></h3>
+  ${ls.map(l=>`<div class="kcard" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${l.id}');this.classList.add('drag')" ondragend="this.classList.remove('drag')">
+    <div class="top2">${av(l.name)}<div style="min-width:0"><div class="n">${esc(l.name)}</div><div class="p">${esc(l.phone)}</div></div></div>
+    <div class="tags">${l.course?`<span class="chip c-violet">${esc(l.course)}</span>`:''}<span class="chip c-plain">${esc(l.source)}</span></div>
+    <div class="acts"><select aria-label="Этап" onchange="moveLead('${l.id}',this.value)">${LST.map(([v,lb])=>`<option value="${v}" ${v===st?'selected':''}>${lb}</option>`).join('')}</select><span style="flex:1"></span>
+    ${st!=='lost'?`<button class="btn sm lime icon" title="Записать в группу" onclick="convertLead('${l.id}')">${ic('cap',15)}</button>`:''}<button class="btn sm ghost icon" title="Изменить" onclick="editLead('${l.id}')">${ic('edit',15)}</button><button class="btn sm ghost icon danger" title="Удалить" onclick="confirmDel('leads','${l.id}')">${ic('trash',15)}</button></div></div>`).join('')||`<div style="text-align:center;color:var(--muted);padding:30px 10px;font-size:13px">Пусто</div>`}</div>`}).join('')}</div>`);
+};
+function moveLead(id,st){const l=byId('leads',id);if(!l||l.status===st)return;l.status=st;save();render();toast(`${l.name} → ${LST.find(x=>x[0]===st)[1]}`)}
+function dropLead(e,st,col){e.preventDefault();col.classList.remove('over');moveLead(e.dataTransfer.getData('text/plain'),st)}
+function editLead(id){const l=id?byId('leads',id):{};drawer(id?'Заявка':'Новая заявка','Человек, который интересуется курсами, но ещё не записан',[{k:'name',l:'Имя',req:1},{k:'phone',l:'Телефон',type:'tel',def:'+998 '},{k:'course',l:'Интересующий курс',def:'Английский'},{k:'source',l:'Откуда узнал',type:'select',opts:['Instagram','Telegram','Рекомендация','Реклама','Пришёл сам'].map(x=>[x,x])},{k:'status',l:'Этап',type:'select',opts:LST.map(([a,b])=>[a,b])}],d=>{id?Object.assign(l,d):db.leads.push({id:uid(),...d});return id?'Заявка обновлена':'Заявка добавлена'},{status:'new',...l})}
+function convertLead(id){if(!limitOk())return;const l=byId('leads',id);if(!db.groups.length){toast('Сначала создайте группу');location.hash='groups';return}
+  drawer('В группу',`Записываем <b>${esc(l.name)}</b> как студента`,[{k:'groupId',l:'Группа',type:'select',opts:db.groups.map(g=>[g.id,`${g.name} · ${short(g.price)}/мес`])}],d=>{db.students.push({id:uid(),name:l.name,phone:l.phone,groupId:d.groupId,joined:today(),note:'Пришёл из: '+l.source});db.leads=db.leads.filter(x=>x.id!==id);return `${l.name} теперь студент`})}
+
+// ================= Students =================
+let stQ='',stG='';
+function stStatus(s){const g=groupOf(s),d=debtOf(s);return !g?'<span class="chip c-plain">Без группы</span>':d===0?'<span class="chip c-green"><span class="dot"></span>Оплачено</span>':d<g.price?'<span class="chip c-amber"><span class="dot"></span>Частично</span>':'<span class="chip c-coral"><span class="dot"></span>Не оплачено</span>'}
+function stList(){
+  const q=stQ.toLowerCase().trim();if(stG&&!byId('groups',stG))stG='';
+  const list=db.students.filter(s=>(!q||s.name.toLowerCase().includes(q)||s.phone.replace(/\s/g,'').includes(q.replace(/\s/g,'')))&&(!stG||s.groupId===stG));
+  return list.length?`<div class="thead cols-st"><span></span><span>Студент</span><span>Группа</span><span>Оплата</span><span></span></div><div class="list">${list.map(s=>{const g=groupOf(s);
+  return `<div class="item cols-st">${av(s.name,'lg')}<div class="who"><div class="nm">${esc(s.name)}</div><div class="mt">${ic('phone',12)}${esc(s.phone)}${s.note?` · ${esc(s.note)}`:''}</div><div class="mobile-only" style="margin-top:6px">${stStatus(s)}</div></div>
+  <div class="hide-m">${g?`<span class="chip" style="background:${gColor(g)};color:#141519">${esc(g.name)}</span>`:'—'}</div><div class="hide-m">${stStatus(s)}</div>
+  <div class="acts">${g?`<button class="btn sm" onclick="addPayment('${s.id}')">${ic('wallet',14)}<span class="lbl">Оплата</span></button>`:''}<button class="btn sm ghost icon" title="Изменить" onclick="editStudent('${s.id}')">${ic('edit',15)}</button><button class="btn sm ghost icon danger" title="Удалить" onclick="confirmDel('students','${s.id}')">${ic('trash',15)}</button></div></div>`}).join('')}</div>`
+  :db.students.length?emptyState('Никого не нашли','Попробуйте другой запрос'):emptyState('Пока нет студентов','Добавьте первого студента или переведите его из заявок',`<button class="btn ink" onclick="editStudent()">${ic('plus')}Добавить студента</button>`);
+}
+V.students=()=>{
+  const n=db.students.length;
+  $v(`${head('Студенты',`${n} ${pl(n,['студент','студента','студентов'])}`,`<button class="btn ink" onclick="editStudent()">${ic('plus')}Добавить студента</button>`)}
+  <div class="toolbar"><div class="searchbox">${ic('search')}<input class="input" placeholder="Имя или телефон" value="${esc(stQ)}" oninput="stQ=this.value;document.getElementById('stl').innerHTML=stList()"></div>
+  ${db.groups.length?`<div class="seg"><button class="${!stG?'on':''}" onclick="stG='';render()">Все</button>${db.groups.map(g=>`<button class="${g.id===stG?'on':''}" onclick="stG='${g.id}';render()">${esc(g.name)}</button>`).join('')}</div>`:''}</div>
+  <div id="stl">${stList()}</div>`);
+};
+function limitOk(){const p=planOf(me);if(p.limit&&db.students.length>=p.limit){ask('Лимит тарифа',`На тарифе «${esc(p.name)}» можно вести до ${p.limit} студентов. Чтобы добавить больше, перейдите на тариф выше — напишите в поддержку Ustoz.`,'Понятно',null,false);return false}return true}
+function editStudent(id){if(!id&&!limitOk())return;const s=id?byId('students',id):{};drawer(id?'Студент':'Новый студент',id?'Изменение данных':'Добавьте ученика и сразу запишите в группу',[{k:'name',l:'ФИО',req:1},{k:'phone',l:'Телефон',type:'tel',def:'+998 '},{k:'groupId',l:'Группа',type:'select',opts:groupOpts()},{k:'joined',l:'Дата записи',type:'date',def:today()},{k:'note',l:'Заметка',type:'textarea'}],d=>{id?Object.assign(s,d):db.students.push({id:uid(),...d});return id?'Студент обновлён':`${d.name} добавлен(а)`},s)}
+
+// ================= Groups =================
+V.groups=()=>{
+  const n=db.groups.length;
+  $v(`${head('Группы',`${n} ${pl(n,['группа','группы','групп'])}`,`<button class="btn ink" onclick="editGroup()">${ic('plus')}Новая группа</button>`)}
+  <div class="gcards rise">${db.groups.map((g,ix)=>{const st=db.students.filter(s=>s.groupId===g.id),t=byId('teachers',g.teacherId),dn=st.filter(s=>debtOf(s)>0).length,cap=Math.max(1,g.cap||12);
+  return `<div class="gcard" style="background:${gColor(g)}"><div class="num">${String(ix+1).padStart(2,'0')}</div>
+  <div class="acts"><button class="btn sm icon" title="Изменить" onclick="editGroup('${g.id}')">${ic('edit',15)}</button><button class="btn sm icon danger" title="Удалить" onclick="confirmDel('groups','${g.id}')">${ic('trash',15)}</button></div>
+  <span class="chip" style="background:rgba(255,255,255,.55);align-self:flex-start;color:#141519">${ic('clock',13)}${esc(g.time)}</span>
+  <h3>${esc(g.name)}</h3><div class="meta">${esc(t?.name||'Учитель не назначен')}</div>
+  <div class="days">${WEEK.map(d=>`<span class="${hasDay(g,d)?'on':''}">${d}</span>`).join('')}</div>
+  <div class="foot"><div>${st.length?`<div style="display:flex;margin-bottom:8px">${st.slice(0,5).map((s,i)=>`<div style="margin-left:${i?-7:0}px">${av(s.name)}</div>`).join('')}</div>`:''}
+  <div style="font-size:12px;font-weight:700;opacity:.75">${st.length}/${cap} ${pl(cap,['место','места','мест'])}${dn?` · <span style="color:#A3290F">${dn} в долгу</span>`:''}</div>
+  <div style="width:130px;height:5px;background:rgba(20,21,25,.12);border-radius:5px;margin-top:6px;overflow:hidden"><div style="height:100%;width:${Math.min(100,st.length/cap*100)}%;background:${st.length>cap?'#A3290F':'#141519'}"></div></div></div>
+  <div class="price">${short(g.price)}<small> /мес</small></div></div></div>`}).join('')}
+  <div class="gcard add" onclick="editGroup()" role="button">${ic('plus',34)}<div style="font-weight:700;margin-top:8px">Создать группу</div></div></div>`);
+};
+function editGroup(id){if(!db.teachers.length){toast('Сначала добавьте учителя');location.hash='teachers';setTimeout(()=>editTeacher(),50);return}
+  const g=id?byId('groups',id):{};drawer(id?'Группа':'Новая группа','Курс, расписание и стоимость',[{k:'name',l:'Название',req:1},{k:'teacherId',l:'Учитель',type:'select',opts:db.teachers.map(t=>[t.id,t.name])},{k:'price',l:'Стоимость в месяц, сум',type:'number',def:400000,min:1},{k:'cap',l:'Мест в группе',type:'number',def:12,min:1},{k:'days',l:'Дни занятий',type:'days',def:'Пн, Ср, Пт',req:1},{k:'time',l:'Время начала',type:'time',def:'09:00',req:1},{k:'color',l:'Цвет карточки',type:'colors',def:db.groups.length%GCOL.length}],d=>{id?Object.assign(g,d):db.groups.push({id:uid(),...d});return id?'Группа обновлена':'Группа создана'},g)}
+
+// ================= Teachers =================
+V.teachers=()=>{
+  const m=ym(),n=db.teachers.length;
+  $v(`${head('Учителя','Зарплата считается автоматически — процент от оплат студентов',`<button class="btn ink" onclick="editTeacher()">${ic('plus')}Добавить учителя</button>`)}
+  ${n?`<div class="thead cols-t"><span></span><span>Учитель</span><span>Группы</span><span>Ставка</span><span>Зарплата · ${MONTHS[new Date().getMonth()]}</span><span></span></div>
+  <div class="list rise">${db.teachers.map(t=>{const gs=db.groups.filter(g=>g.teacherId===t.id);const inc=db.payments.filter(p=>ym(p.date)===m&&gs.some(g=>g.id===byId('students',p.studentId)?.groupId)).reduce((a,p)=>a+ +p.amount,0);
+  return `<div class="item cols-t">${av(t.name,'lg')}<div class="who"><div class="nm">${esc(t.name)}</div><div class="mt">${esc(t.subject||'—')} · ${esc(t.phone)}</div><div class="mobile-only" style="margin-top:6px;font-weight:800">${fmt(inc*t.percent/100)} <span style="color:var(--muted);font-weight:600">· ${t.percent}%</span></div></div>
+  <div class="hide-m" style="display:flex;gap:4px;flex-wrap:wrap;min-width:0">${gs.map(g=>`<span class="chip" style="background:${gColor(g)};color:#141519">${esc(g.name)}</span>`).join('')||'<span style="color:var(--muted)">—</span>'}</div>
+  <div class="hide-m"><span class="chip c-violet">${t.percent}%</span></div><div class="hide-m" style="font-weight:800;font-size:15px">${fmt(inc*t.percent/100)}</div>
+  <div class="acts"><button class="btn sm ghost icon" title="Изменить" onclick="editTeacher('${t.id}')">${ic('edit',15)}</button><button class="btn sm ghost icon danger" title="Удалить" onclick="confirmDel('teachers','${t.id}')">${ic('trash',15)}</button></div></div>`}).join('')}</div>`
+  :emptyState('Пока нет учителей','Добавьте первого — затем можно создавать группы',`<button class="btn ink" onclick="editTeacher()">${ic('plus')}Добавить учителя</button>`)}`);
+};
+function editTeacher(id){const t=id?byId('teachers',id):{};drawer(id?'Учитель':'Новый учитель','Ставка — процент от оплат студентов его групп',[{k:'name',l:'ФИО',req:1},{k:'subject',l:'Предмет'},{k:'phone',l:'Телефон',type:'tel',def:'+998 '},{k:'percent',l:'Ставка, %',type:'number',def:40}],d=>{if(d.percent>100){document.getElementById('ferr').textContent='Ставка не может быть больше 100%';return false}id?Object.assign(t,d):db.teachers.push({id:uid(),...d});return id?'Учитель обновлён':'Учитель добавлен'},t)}
+
+// ================= Attendance =================
+let attG='',attD=today();
+V.attendance=()=>{
+  if(!db.groups.length)return $v(`${head('Посещаемость','Отмечайте, кто пришёл на занятие')}${emptyState('Нет групп','Сначала создайте группу',`<a class="btn ink" href="#groups">К группам</a>`)}`);
+  if(!byId('groups',attG))attG=(db.groups.find(g=>hasDay(g,WD[new Date().getDay()]))||db.groups[0]).id;
+  const g=byId('groups',attG),st=db.students.filter(s=>s.groupId===attG),rec=db.attendance[attG+'|'+attD]||{};
+  const p=st.filter(s=>rec[s.id]==='p').length,a=st.filter(s=>rec[s.id]==='a').length,n=st.length||1;
+  const wd=WD[new Date(attD+'T12:00').getDay()],off=!hasDay(g,wd);
+  $v(`${head('Посещаемость','Нажмите на карточку: пришёл → отсутствует → не отмечен')}
+  <div class="toolbar"><div class="seg">${db.groups.map(x=>`<button class="${x.id===attG?'on':''}" onclick="attG='${x.id}';render()">${esc(x.name)}</button>`).join('')}</div>
+  <input class="input" type="date" value="${attD}" max="${today()}" onchange="attD=this.value||today();render()">${st.length?`<button class="btn" onclick="markAll()">${ic('check')}Все пришли</button>`:''}</div>
+  ${off?`<div class="card" style="margin-bottom:16px;padding:14px 18px;background:var(--amber-s);border-color:#F1DC9E;color:#7A5200;font-weight:600">${ic('alert',16)} По расписанию у группы нет занятия в ${WD_FULL[new Date(attD+'T12:00').getDay()]} (${parseDays(g.days).join(', ')}). Отметить всё равно можно.</div>`:''}
+  <div class="card" style="margin-bottom:16px;padding:18px 22px"><div class="att-stats"><div><b>${p}</b> <span style="color:var(--muted)">пришли</span></div><div><b style="color:var(--coral)">${a}</b> <span style="color:var(--muted)">отсутствуют</span></div><div><b style="color:var(--muted)">${st.length-p-a}</b> <span style="color:var(--muted)">не отмечены</span></div></div>
+  <div class="progress"><div style="width:${p/n*100}%;background:var(--green)"></div><div style="width:${a/n*100}%;background:var(--coral)"></div></div></div>
+  ${st.length?`<div class="att-grid">${st.map(s=>{const v=rec[s.id];const miss=Object.entries(db.attendance).filter(([k,r])=>k.startsWith(attG+'|'+attD.slice(0,7))&&r[s.id]==='a').length;
+  return `<button class="att ${v||''}" onclick="mark('${s.id}')"><div class="hd">${av(s.name,'lg')}<div style="min-width:0"><b>${esc(s.name)}</b><div style="font-size:12px;color:var(--muted)">${miss?`${miss} ${pl(miss,['пропуск','пропуска','пропусков'])} за месяц`:'без пропусков'}</div></div></div>
+  <div class="st" style="color:${v==='p'?'var(--green)':v==='a'?'var(--coral)':'var(--muted)'}"><span class="dot"></span>${v==='p'?'Пришёл':v==='a'?'Отсутствует':'Не отмечен'}</div></button>`}).join('')}</div>`:emptyState('Пусто','В группе пока нет студентов')}`);
+};
+function mark(sid){const k=attG+'|'+attD;const r=db.attendance[k]=db.attendance[k]||{};if(r[sid]==='p')r[sid]='a';else if(r[sid]==='a')delete r[sid];else r[sid]='p';save();render()}
+function markAll(){const k=attG+'|'+attD;const r=db.attendance[k]=db.attendance[k]||{};db.students.filter(s=>s.groupId===attG).forEach(s=>r[s.id]='p');save();render();toast('Все отмечены')}
+
+// ================= Payments =================
+let payM=ym();
+const METH={'Наличные':'#E8DCC4','Click':'#A9D4FF','Payme':'#9FE0C9','Uzum':'#C9BFFF','Перевод на карту':'#FFD66B'};
+V.payments=()=>{
+  const list=db.payments.filter(p=>ym(p.date)===payM).sort((a,b)=>b.date.localeCompare(a.date));
+  const total=list.reduce((a,p)=>a+ +p.amount,0),bm={};list.forEach(p=>bm[p.method]=(bm[p.method]||0)+ +p.amount);
+  $v(`${head('Платежи',`<input class="input" type="month" value="${payM}" max="${ym()}" onchange="payM=this.value||ym();render()" style="margin-top:4px">`,`<button class="btn ink" onclick="addPayment()">${ic('plus')}Принять оплату</button>`)}
+  <div class="bento rise" style="margin-bottom:16px"><div class="card hero s4"><div class="eyebrow">Итого за ${MONTHS[+payM.slice(5)-1]}</div><div class="big"><span data-count="${total}">0</span><small>сум</small></div><div style="color:#8E8B83;margin-top:8px">${list.length} ${pl(list.length,['платёж','платежа','платежей'])}</div></div>
+  <div class="card s8"><div class="eyebrow">По способам оплаты</div>${total?`<div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:18px 0 14px">${Object.entries(bm).map(([k,v])=>`<div style="width:${v/total*100}%;background:${METH[k]||'#ddd'}"></div>`).join('')}</div>
+  <div style="display:flex;gap:18px;flex-wrap:wrap">${Object.entries(bm).map(([k,v])=>`<div><div style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);font-weight:600"><span style="width:10px;height:10px;border-radius:3px;background:${METH[k]||'#ddd'}"></span>${esc(k)}</div><div style="font-weight:800;font-size:16px;margin-top:2px">${short(v)}</div></div>`).join('')}</div>`:'<p style="color:var(--muted)">Нет оплат за этот месяц</p>'}</div></div>
+  ${list.length?`<div class="thead cols-pay"><span></span><span>Студент</span><span>Группа</span><span>Дата</span><span>Сумма</span><span></span></div><div class="list">${list.map(p=>{const s=byId('students',p.studentId),g=groupOf(s);
+  return `<div class="item cols-pay">${av(s?.name||'?')}<div class="who"><div class="nm">${esc(s?.name||'Удалённый студент')}</div><div class="mt"><span style="width:8px;height:8px;border-radius:2px;background:${METH[p.method]||'#ddd'};flex-shrink:0"></span>${esc(p.method)}<span class="mobile-only">· ${fmtDay(p.date)}</span></div><div class="mobile-only" style="font-weight:800;color:var(--green);margin-top:4px">+${fmt(p.amount)}</div></div>
+  <div class="hide-m">${g?`<span class="chip" style="background:${gColor(g)};color:#141519">${esc(g.name)}</span>`:'—'}</div><div class="hide-m" style="color:var(--muted);font-weight:600">${fmtDay(p.date)}</div>
+  <div class="hide-m" style="font-weight:800;font-size:15px;color:var(--green);white-space:nowrap">+${num(p.amount)}</div>
+  <div class="acts"><button class="btn sm ghost icon" title="Квитанция" onclick="receipt('${p.id}')">${ic('receipt',15)}</button><button class="btn sm ghost icon danger" title="Удалить" onclick="confirmDel('payments','${p.id}')">${ic('trash',15)}</button></div></div>`}).join('')}</div>`:emptyState('Тишина','В этом месяце оплат ещё не было')}`);
+};
+function addPayment(sid){
+  const withGroup=db.students.filter(s=>groupOf(s));
+  if(!withGroup.length){toast(db.students.length?'Сначала запишите студента в группу':'Сначала добавьте студента');return}
+  const s=(sid&&byId('students',sid))||withGroup.find(x=>debtOf(x)>0)||withGroup[0];
+  const sug=x=>debtOf(x)||groupOf(x)?.price||0;
+  const form=drawer('Оплата',`Выберите студента — сумма подставится по его долгу`,[{k:'studentId',l:'Студент',type:'select',opts:withGroup.map(x=>[x.id,`${x.name}${debtOf(x)?` · долг ${short(debtOf(x))}`:' · оплачено'}`])},{k:'amount',l:'Сумма, сум',type:'number',def:sug(s),min:1},{k:'date',l:'Дата',type:'date',def:today(),req:1},{k:'method',l:'Способ оплаты',type:'select',opts:Object.keys(METH).map(x=>[x,x])}],
+    d=>{db.payments.push({id:uid(),...d});return `+${fmt(d.amount)} от ${byId('students',d.studentId).name}`},{studentId:s.id});
+  form.querySelector('#f_studentId').onchange=e=>{form.querySelector('#f_amount').value=sug(byId('students',e.target.value))};
+}
+function receipt(id){const p=byId('payments',id),s=byId('students',p.studentId),g=groupOf(s),st=db.settings,c=st.color;
+  const w=window.open('','_blank','width=440,height=640');if(!w){toast('Разрешите всплывающие окна для печати');return}
+  const logo=st.logo?`<img src="${st.logo}" style="width:48px;height:48px;object-fit:contain;border-radius:12px;background:#fff">`:`<div style="width:48px;height:48px;border-radius:14px;background:${c};color:${onColor(c)};display:grid;place-items:center;font:italic 28px Georgia">${esc((st.name[0]||'U').toLowerCase())}</div>`;
+  w.document.write(`<html><head><title>Квитанция</title><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Manrope:wght@500;800&display=swap" rel="stylesheet"><style>@media print{body{background:#fff!important}}</style></head><body style="font-family:Manrope,sans-serif;padding:28px;background:#F3EFE6;margin:0"><div style="background:#FFFDF8;border-radius:20px;padding:28px;border:1px solid #E5DFD2;max-width:380px;margin:auto">
+  <div style="display:flex;align-items:center;gap:12px">${logo}<div><div style="font-family:'Instrument Serif',Georgia,serif;font-size:26px;line-height:1">${esc(st.name)}</div><div style="color:#7A766D;font-size:12px">${esc(st.tagline||'')}</div></div></div>
+  <div style="color:#7A766D;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin:22px 0 10px">Квитанция № ${p.id.toUpperCase().slice(0,8)}</div>
+  ${[['Студент',s?.name],['Группа',g?.name],['Дата',p.date.split('-').reverse().join('.')],['Способ',p.method]].map(([a,b])=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed #E5DFD2"><span style="color:#7A766D">${a}</span><b style="text-align:right">${esc(b||'—')}</b></div>`).join('')}
+  <div style="margin-top:22px;background:#141519;border-radius:14px;padding:18px;display:flex;justify-content:space-between;align-items:center"><span style="color:#aaa">Оплачено</span><b style="font-size:22px;color:${c}">${fmt(p.amount)}</b></div></div><script>setTimeout(()=>print(),700)<\/script></body></html>`);w.document.close()}
+
+// ================= Debtors =================
+V.debtors=()=>{
+  const m=ym(),list=db.students.filter(s=>debtOf(s,m)>0).sort((a,b)=>debtOf(b,m)-debtOf(a,m)),total=list.reduce((a,s)=>a+debtOf(s,m),0);
+  $v(`${head('Должники',`За ${MONTHS[new Date().getMonth()]} · общий долг <b style="color:var(--coral)">${fmt(total)}</b>`,list.length?`<button class="btn ink" onclick="copyReminders()">${ic('send')}Скопировать напоминания</button>`:'')}
+  ${list.length?`<div class="thead cols-d"><span></span><span>Студент</span><span>Группа</span><span>Долг</span><span></span></div><div class="list rise">${list.map(s=>{const g=groupOf(s),d=debtOf(s,m),paid=paidIn(s.id,m);
+  return `<div class="item cols-d">${av(s.name,'lg')}<div class="who"><div class="nm">${esc(s.name)}</div><div class="mt">${ic('phone',12)}${esc(s.phone)}</div><div class="mobile-only" style="font-weight:800;color:var(--coral);margin-top:4px">Долг ${fmt(d)}</div></div>
+  <div class="hide-m"><span class="chip" style="background:${gColor(g)};color:#141519">${esc(g.name)}</span></div>
+  <div class="hide-m"><div style="font-weight:800;font-size:15px;color:var(--coral);white-space:nowrap">${fmt(d)}</div><div style="height:5px;background:var(--coral-s);border-radius:5px;margin-top:6px;overflow:hidden;width:110px"><div style="height:100%;width:${Math.min(100,paid/g.price*100)}%;background:var(--green)"></div></div></div>
+  <div class="acts"><button class="btn sm lime" onclick="addPayment('${s.id}')">${ic('wallet',14)}Принять</button></div></div>`}).join('')}</div>`:emptyState('Все оплатили!','В этом месяце долгов нет')}`);
+};
+function copyReminders(){const m=ym();const txt=db.students.filter(s=>debtOf(s,m)>0).map(s=>`${s.name} (${s.phone})\nАссалому алайкум! Напоминаем об оплате за курс «${groupOf(s).name}» — ${fmt(debtOf(s,m))}. ${db.settings.name}`).join('\n\n');
+  const done=()=>toast('Напоминания скопированы — вставьте в Telegram');
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).then(done,()=>fallbackCopy(txt,done));else fallbackCopy(txt,done)}
+function fallbackCopy(t,done){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity=0;document.body.append(a);a.select();try{document.execCommand('copy');done()}catch{toast('Не удалось скопировать')}a.remove()}
+
+// ================= Settings (brand) =================
+V.settings=()=>{
+  const s=db.settings;
+  $v(`${head('Настройки','Бренд центра, аккаунт и данные')}
+  <div class="bento rise">
+    <div class="card s7"><div class="eyebrow">${ic('palette',14)}Бренд</div>
+      <div style="display:flex;align-items:center;gap:18px;margin:18px 0 20px;flex-wrap:wrap">${markHTML(s,'lg')}<div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn">${ic('upload',16)}${s.logo?'Заменить логотип':'Загрузить логотип'}<input type="file" accept="image/*" hidden onchange="setLogo(this.files[0])"></label>${s.logo?`<button class="btn ghost danger" onclick="db.settings.logo='';save();refreshBrand();toast('Логотип удалён')">${ic('trash',16)}Убрать</button>`:''}</div></div>
+      <div class="field"><label class="l">Название учебного центра</label><input id="cn" class="input" maxlength="40" value="${esc(s.name)}"></div>
+      <div class="field"><label class="l">Город или слоган</label><input id="ct" class="input" maxlength="50" value="${esc(s.tagline)}"></div>
+      <div class="field"><label class="l">Цвет бренда</label><div class="swatches">${BRAND.map(c=>`<label><input type="radio" name="sc" value="${c}" ${c.toLowerCase()===s.color.toLowerCase()?'checked':''} onchange="db.settings.color=this.value;save();refreshBrand()"><span style="background:${c}"></span></label>`).join('')}<input type="color" title="Свой цвет" value="${s.color}" onchange="db.settings.color=this.value;save();refreshBrand()" style="width:34px;height:34px;border:1px solid var(--line);border-radius:11px;padding:2px;background:var(--surface);cursor:pointer"></div></div>
+      <button class="btn ink" onclick="saveBrandText()">Сохранить</button></div>
+    <div class="card s5"><div class="eyebrow">${ic('cap',14)}Аккаунт</div>
+      <div style="display:flex;align-items:center;gap:12px;margin:16px 0 18px"><div class="me" style="cursor:default">${esc(initials(me.name))}</div><div style="min-width:0"><b>${esc(me.name)}</b><div style="color:var(--muted);font-size:13px;word-break:break-all">${esc(me.id==='demo'?'Демо-аккаунт':me.email)}</div></div></div>
+      <button class="btn" onclick="logout()">${ic('logout',16)}Выйти</button>
+      <div class="eyebrow" style="margin-top:26px">${ic('file',14)}Данные</div><p style="color:var(--muted);font-size:13px">Данные хранятся в этом браузере. Сохраняйте копию.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportData()">${ic('down',16)}Скачать копию</button><label class="btn">${ic('upload',16)}Загрузить<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" onclick="ask('Загрузить демо?','Текущие студенты, группы и платежи будут заменены демо-данными. Бренд сохранится.','Заменить',()=>{db={...seed(),settings:db.settings};save();render();toast('Демо-данные загружены')})">${ic('sparkle',16)}Демо-данные</button>
+      <button class="btn danger" onclick="ask('Очистить всё?','Все студенты, группы, учителя, платежи и заявки будут удалены без возможности восстановления. Бренд сохранится.','Очистить',()=>{db={...emptyData(),settings:db.settings};save();render();toast('Данные очищены')})">${ic('trash',16)}Очистить</button></div></div>
+  </div>`);
+};
+function refreshBrand(){applyBrand(db.settings);shell();render()}
+function saveBrandText(){const n=document.getElementById('cn').value.trim();if(!n){toast('Название не может быть пустым');return}db.settings.name=n;db.settings.tagline=document.getElementById('ct').value.trim();save();refreshBrand();toast('Бренд обновлён')}
+function setLogo(f){readLogo(f).then(u=>{db.settings.logo=u;save();refreshBrand();toast('Логотип обновлён')},m=>toast(m))}
+function exportData(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download=`${(db.settings.name||'ustoz').replace(/[^\wа-яё-]+/gi,'_')}-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function importData(f){f&&f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.isArray(d.students)||!Array.isArray(d.groups))throw 0;db={...emptyData(),...d,settings:{...db.settings,...d.settings,onboarded:true}};save();refreshBrand();toast('Данные загружены')}catch{toast('Неверный файл')}})}
+
+// ================= Platform owner (super-admin) =================
+const OROUTES=[['dashboard','home','Обзор'],['centers','layers','Центры'],['plans','wallet','Тарифы'],['settings','settings','Настройки']];
+const ocur=()=>{const r=location.hash.split('/')[1];return OROUTES.some(x=>x[0]===r)?r:'dashboard'};
+let OC=[],ownerUser=null;
+async function loadCenters(){const{data,error}=await sb.from('centers').select('*');if(error)throw error;OC=data||[]}
+async function ownerBoot(){
+  await flush();
+  mode='owner';me=null;db=null;sessionStorage.removeItem(IMP);applyBrand(null);document.title='Ustoz Admin';
+  if(!sb)return noBackend();
+  const seq=++bootSeq;
+  const{data:{session}}=await sb.auth.getSession();
+  if(seq!==bootSeq)return;
+  if(!session)return ownerAuth('login');
+  ownerUser=session.user;loading('Загружаем админку…');
+  const{data:isAdmin}=await sb.rpc('is_platform_admin');
+  if(seq!==bootSeq)return;
+  if(!isAdmin){const{data:has}=await sb.rpc('platform_has_owner');if(seq!==bootSeq)return;return ownerAuth(has?'denied':'claim')}
+  try{await Promise.all([loadCenters(),loadPlans()])}catch{return ownerAuth('error')}
+  if(seq!==bootSeq)return;
+  ownerShell();ownerRender();
+}
+async function ownerReload(){try{await Promise.all([loadCenters(),loadPlans()])}catch{toast('Нет связи с сервером')}ownerRender()}
+function ownerAuth(kind){
+  const T={login:['Панель владельца','Управление всеми учебными центрами, тарифами и доступами. Войдите своим аккаунтом Ustoz.'],
+    claim:['Станьте владельцем','У платформы ещё нет владельца. Аккаунт <b>'+esc(ownerUser?.email||'')+'</b> станет единственным владельцем — после этого больше никто не сможет занять это место.'],
+    denied:['Нет доступа','Аккаунт <b>'+esc(ownerUser?.email||'')+'</b> не является владельцем платформы.'],
+    error:['Нет связи с сервером','Не удалось загрузить данные платформы. Проверьте интернет.']}[kind];
+  document.getElementById('root').innerHTML=`<div class="owner-auth"><div class="blob" style="width:460px;height:460px;background:var(--lime);opacity:.16;left:-140px;bottom:-180px"></div><div class="blob" style="width:340px;height:340px;background:#7C6CF2;opacity:.3;right:-100px;top:-80px"></div>
+  <div class="box"><div style="display:flex;align-items:center;gap:10px;font-weight:800">${markHTML({name:'u'})}Ustoz Admin</div>
+  <h2>${T[0]}</h2><p>${T[1]}</p>
+  ${kind==='login'?`<form id="of" novalidate>
+    <div class="field"><label class="l">Email</label><input class="input" type="email" name="email" autocomplete="email"></div>
+    <div class="field"><label class="l">Пароль</label><input class="input" type="password" name="p1" autocomplete="current-password"></div>
+    <div id="oerr" style="color:var(--coral);font-weight:600;font-size:13px;min-height:18px;margin-bottom:8px"></div>
+    <button class="btn ink block" style="padding:14px">Войти ${ic('arrow',16)}</button></form>
+    <div class="note">Нет аккаунта? Зарегистрируйтесь как обычный центр, затем вернитесь сюда.</div>`:''}
+  ${kind==='claim'?`<div id="oerr" style="color:var(--coral);font-weight:600;font-size:13px;min-height:18px;margin-bottom:8px"></div><button class="btn ink block" style="padding:14px" id="claimBtn">${ic('settings',16)}Стать владельцем платформы</button>`:''}
+  ${kind==='error'?`<button class="btn ink block" onclick="ownerBoot()">Повторить</button>`:''}
+  ${kind!=='login'?`<button class="btn block" style="margin-top:10px" onclick="ownerLogout()">${ic('logout',16)}Выйти из аккаунта</button>`:''}
+  <a href="#" class="btn ghost sm" style="margin-top:14px;color:var(--muted)">${ic('back',14)}Вход для учебных центров</a></div></div>`;
+  const err=t=>{const e=document.getElementById('oerr');if(e)e.textContent=t};
+  if(kind==='claim')document.getElementById('claimBtn').onclick=async e=>{e.target.disabled=true;const{data,error}=await sb.rpc('claim_platform_owner');e.target.disabled=false;
+    if(error)return err(authErr(error.message));if(!data)return ownerAuth('denied');toast('Вы — владелец платформы');ownerBoot()};
+  if(kind!=='login')return;
+  const f=document.getElementById('of');if(matchMedia('(min-width:901px)').matches)f.email.focus();
+  f.onsubmit=async e=>{e.preventDefault();const email=f.email.value.trim().toLowerCase();if(!email||!f.p1.value)return err('Введите email и пароль');
+    const btn=f.querySelector('button');btn.disabled=true;
+    const{error}=await sb.auth.signInWithPassword({email,password:f.p1.value});btn.disabled=false;
+    if(error)return err(authErr(error.message));ownerBoot()};
+}
+async function ownerLogout(){await sb?.auth.signOut();OC=[];ownerUser=null;history.replaceState(null,'','#');boot()}
+function ownerShell(){
+  document.getElementById('root').innerHTML=`<div class="app" id="app"><div class="navscrim" onclick="closeNav()"></div>
+  <aside><div class="brand">${markHTML({name:'u'})}<div class="t"><b>Ustoz Admin</b><small>Панель владельца платформы</small></div><button class="btn icon ghost side-close" onclick="closeNav()" aria-label="Закрыть меню">${ic('x')}</button></div>
+    <nav id="onav"></nav>
+    <div class="side-card"><b>Вся платформа<br>в ваших руках.</b><p>Центры, тарифы, доступы</p></div></aside>
+  <main><div class="top"><button class="btn icon burger" onclick="openNav()" aria-label="Меню">${ic('menu')}</button>
+    <div class="mobile-brand">${markHTML({name:'u'})}<span>Ustoz Admin</span></div><div class="spacer"></div>
+    <span class="chip c-ink">${ic('settings',13)}Владелец</span><button class="btn icon" onclick="ownerLogout()" title="Выйти" aria-label="Выйти">${ic('logout')}</button></div>
+  <div id="view"></div></main></div>`;
+}
+function ownerRender(){
+  if(!document.getElementById('onav'))return;
+  closeNav();const c=ocur();const cs=centers();
+  const badge={centers:cs.filter(x=>x.a.status!=='blocked'&&daysLeft(x.a)>=0&&daysLeft(x.a)<=7&&!unlimited(x.a)).length};
+  document.getElementById('onav').innerHTML=`<div class="navlbl">Платформа</div>`+OROUTES.map(([k,i,t])=>`<a href="#owner/${k}" class="${c===k?'active':''}">${ic(i)}${t}${badge[k]?`<span class="cnt" title="Скоро заканчивается подписка">${badge[k]}</span>`:''}</a>`).join('');
+  OV[c]();
+}
+function centers(){const m=ym();return OC.map(r=>{const d=r.data||{};
+  return{a:{id:r.id,email:r.owner_email||'',name:r.owner_name||'',plan:r.plan,paidUntil:r.paid_until,status:r.status,created:(r.created_at||'').slice(0,10)},s:{...emptyData().settings,name:r.name||'',tagline:r.tagline||'',logo:r.logo||'',color:r.color||BRAND[0],onboarded:r.onboarded},
+    students:(d.students||[]).length,groups:(d.groups||[]).length,teachers:(d.teachers||[]).length,income:(d.payments||[]).filter(p=>ym(p.date)===m).reduce((x,p)=>x+ +p.amount,0)}})}
+function cStatus(a){return a.status==='blocked'?['Заблокирован','c-coral','blocked']:daysLeft(a)<0?['Истёк','c-amber','expired']:a.plan==='trial'?['Пробный','c-violet','trial']:['Активен','c-green','active']}
+const isPaying=a=>a.status!=='blocked'&&daysLeft(a)>=0&&a.plan!=='trial'&&a.id!=='demo';
+function untilText(a){if(unlimited(a))return'Бессрочно';const d=daysLeft(a);return d<0?`истёк ${-d} ${pl(-d,['день','дня','дней'])} назад`:d===0?'сегодня последний день':`ещё ${d} ${pl(d,['день','дня','дней'])}`}
+const OV={};
+
+OV.dashboard=()=>{
+  const cs=centers(),now=new Date();
+  const mrr=cs.filter(x=>isPaying(x.a)).reduce((s,x)=>s+planOf(x.a).price,0);
+  const by=k=>cs.filter(x=>cStatus(x.a)[2]===k).length;
+  const months=[...Array(6)].map((_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-5+i,1);return[iso(d).slice(0,7),MON[d.getMonth()]]});
+  const sign=months.map(([k])=>cs.filter(x=>(x.a.created||'').slice(0,7)===k).length),smax=Math.max(1,...sign);
+  const soon=cs.filter(x=>!unlimited(x.a)&&x.a.status!=='blocked'&&daysLeft(x.a)<=7).sort((a,b)=>daysLeft(a.a)-daysLeft(b.a));
+  const students=cs.reduce((s,x)=>s+x.students,0),turnover=cs.reduce((s,x)=>s+x.income,0);
+  $v(`${head('Платформа <em>Ustoz</em>',`${cs.length} ${pl(cs.length,['центр','центра','центров'])} · ${students} ${pl(students,['студент','студента','студентов'])} на платформе`,`<a class="btn ink" href="#owner/centers">${ic('layers')}Все центры</a>`)}
+  <div class="bento rise">
+    <div class="card hero s8"><div class="blob" style="width:260px;height:260px;background:var(--lime);opacity:.18;right:-60px;top:-90px"></div>
+      <div class="head"><div><div class="eyebrow">Ежемесячная выручка (MRR)</div><div class="big"><span data-count="${mrr}">0</span><small>сум/мес</small></div></div><span class="chip c-ink">${cs.filter(x=>isPaying(x.a)).length} платящих</span></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:26px;position:relative">${plans().map(p=>{const n=cs.filter(x=>x.a.plan===p.id&&x.a.id!=='demo').length;return `<div style="background:#1F2026;border-radius:16px;padding:14px"><div style="color:#8E8B83;font-size:12px;font-weight:700">${esc(p.name)}</div><div style="font-size:24px;font-weight:800;margin-top:4px">${n}</div><div style="color:#8E8B83;font-size:12px">${p.price?short(p.price)+' сум':'бесплатно'}</div></div>`}).join('')}</div></div>
+    <div class="card s4"><div class="eyebrow">Статусы центров</div><div class="funnel" style="margin-top:16px">${[['active','Активные','var(--green)'],['trial','Пробные','var(--violet)'],['expired','Истекли','var(--amber)'],['blocked','Заблокированы','var(--coral)']].map(([k,l,c])=>{const n=by(k);return `<div class="f"><span class="lb" style="opacity:1;color:var(--muted)">${l}</span><div class="track" style="background:var(--paper)"><div class="fill" style="width:${Math.max(12,n/Math.max(1,cs.length)*100)}%;background:${c}">${n}</div></div></div>`}).join('')}</div></div>
+    <div class="card s4"><div class="eyebrow">${ic('cap',14)}Студентов на платформе</div><div class="big" data-count="${students}">0</div><div style="color:var(--muted);font-size:12.5px;margin-top:10px">в ${cs.reduce((s,x)=>s+x.groups,0)} группах всех центров</div></div>
+    <div class="card accent-card s4"><div class="eyebrow">${ic('wallet',14)}Оборот центров · ${MONTHS[now.getMonth()]}</div><div class="big"><span data-count="${turnover}">0</span><small style="color:inherit;opacity:.6">сум</small></div><div style="font-size:12.5px;margin-top:10px;opacity:.7">оплаты студентов во всех центрах</div></div>
+    <div class="card s4"><div class="eyebrow">${ic('up',14)}Регистрации</div><div class="bars6">${months.map(([,l],i)=>`<div><b>${sign[i]}</b><i style="height:${sign[i]/smax*100}px;${i===5?'background:var(--lime)':''}"></i>${l}</div>`).join('')}</div></div>
+    <div class="card s12"><div class="eyebrow">${ic('alert',14)}Требуют внимания — подписка заканчивается или истекла</div>
+      <div class="list" style="margin-top:14px">${soon.length?soon.map(x=>{const st=cStatus(x.a);return `<div class="item" style="display:flex;flex-wrap:wrap">${markHTML(x.s)}<div class="who" style="flex:1"><div class="nm">${esc(x.s.name||'Без названия')}</div><div class="mt">${esc(x.a.email)} · ${untilText(x.a)}</div></div><span class="chip ${st[1]}">${st[0]}</span><button class="btn sm lime" onclick="manageCenter('${x.a.id}')">${ic('wallet',14)}Продлить</button></div>`}).join(''):emptyState('Всё спокойно','Ни у одного центра подписка не заканчивается в ближайшие 7 дней')}</div></div>
+  </div>`);
+};
+
+let ocQ='',ocF='all';
+function ocList(){
+  const q=ocQ.toLowerCase().trim();
+  const list=centers().filter(x=>(ocF==='all'||cStatus(x.a)[2]===ocF)&&(!q||(x.s.name||'').toLowerCase().includes(q)||x.a.email.includes(q)||(x.a.name||'').toLowerCase().includes(q))).sort((a,b)=>(b.a.created||'').localeCompare(a.a.created||''));
+  return list.length?`<div class="thead cols-c"><span></span><span>Центр</span><span>Тариф</span><span class="c-st">Статус</span><span>Студенты</span><span>Подписка до</span><span></span></div><div class="list">${list.map(x=>{const a=x.a,st=cStatus(a),p=planOf(a);
+  return `<div class="item cols-c">${markHTML(x.s)}<div class="who"><div class="nm">${esc(x.s.name||'Не настроен')}</div><div class="mt">${esc(a.id==='demo'?'Демо-аккаунт':a.email)} · ${esc(a.name)}</div><div class="mobile-only" style="margin-top:6px"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip ${st[1]}">${st[0]}</span><span class="chip c-plain">${esc(p.name)} · ${x.students} студ.</span><span class="chip c-plain">${unlimited(a)?'бессрочно':'до '+fmtDate(a.paidUntil)}</span></div></div></div>
+  <div class="hide-m"><span class="chip c-plain">${esc(p.name)}</span></div><div class="hide-m c-st"><span class="chip ${st[1]}"><span class="dot"></span>${st[0]}</span></div>
+  <div class="hide-m" style="font-weight:700">${x.students}${p.limit?`<span style="color:var(--muted);font-weight:500"> / ${p.limit}</span>`:''}</div>
+  <div class="hide-m"><div style="font-weight:700">${unlimited(a)?'—':fmtDate(a.paidUntil)}</div><div style="font-size:12px;color:${daysLeft(a)<0?'var(--coral)':'var(--muted)'}">${untilText(a)}</div></div>
+  <div class="acts"><button class="btn sm" onclick="manageCenter('${a.id}')">${ic('wallet',14)}<span class="lbl">Тариф</span></button><button class="btn sm" title="Войти в кабинет центра" onclick="impersonate('${a.id}')">${ic('arrow',14)}<span class="lbl">Войти</span></button>
+  <button class="btn sm ghost icon ${a.status==='blocked'?'':'danger'}" title="${a.status==='blocked'?'Разблокировать':'Заблокировать'}" onclick="toggleBlock('${a.id}')">${ic(a.status==='blocked'?'tick':'x',15)}</button><button class="btn sm ghost icon danger" title="Удалить центр" onclick="deleteCenter('${a.id}')">${ic('trash',15)}</button></div></div>`}).join('')}</div>`
+  :centers().length?emptyState('Ничего не нашли','Попробуйте другой фильтр'):emptyState('Пока нет центров','Когда учебные центры зарегистрируются, они появятся здесь');
+}
+OV.centers=()=>{
+  const cs=centers(),cnt=k=>k==='all'?cs.length:cs.filter(x=>cStatus(x.a)[2]===k).length;
+  $v(`${head('Центры',`${cs.length} ${pl(cs.length,['зарегистрированный центр','зарегистрированных центра','зарегистрированных центров'])}`)}
+  <div class="toolbar"><div class="searchbox">${ic('search')}<input class="input" placeholder="Название, email или имя" value="${esc(ocQ)}" oninput="ocQ=this.value;document.getElementById('ocl').innerHTML=ocList()"></div>
+  <div class="seg">${[['all','Все'],['active','Активные'],['trial','Пробные'],['expired','Истекли'],['blocked','Заблокированы']].map(([k,l])=>`<button class="${ocF===k?'on':''}" onclick="ocF='${k}';ownerRender()">${l} · ${cnt(k)}</button>`).join('')}</div></div>
+  <div id="ocl">${ocList()}</div>`);
+};
+async function setCenter(id,patch){const a=centers().find(x=>x.a.id===id).a;
+  const{error}=await sb.rpc('admin_set_center',{p_center:id,p_plan:patch.plan??a.plan,p_paid_until:patch.paidUntil??a.paidUntil,p_status:patch.status??a.status});
+  if(error)throw new Error(error.message);await loadCenters()}
+function manageCenter(id){
+  const c=centers().find(x=>x.a.id===id);if(!c)return;const a=c.a;
+  const form=drawer('Тариф и доступ',`<b>${esc(c.s.name||a.email)}</b> · ${esc(a.email)}<br>Сейчас: ${esc(planOf(a).name)}, ${untilText(a)}`,[
+    {k:'plan',l:'Тариф',type:'select',opts:plans().map(p=>[p.id,`${p.name} · ${p.price?fmt(p.price)+'/мес':'бесплатно'}`])},
+    {k:'months',l:'Продлить на',type:'select',opts:[['0','— не продлевать —'],['1','1 месяц'],['3','3 месяца'],['6','6 месяцев'],['12','12 месяцев']]},
+    {k:'paidUntil',l:'Или указать дату окончания вручную',type:'date',req:1},
+    {k:'status',l:'Доступ',type:'select',opts:[['active','Открыт'],['blocked','Заблокирован']]}],
+    async d=>{const pu=d.paidUntil; // the date field already includes the chosen extension
+      await setCenter(id,{plan:d.plan,paidUntil:pu,status:d.status});return pu!==a.paidUntil?`Подписка до ${fmtDate(pu)}`:'Изменения сохранены'},
+    {plan:a.plan,months:'1',paidUntil:a.paidUntil,status:a.status});
+  form.querySelector('#f_months').onchange=e=>{const m=+e.target.value;const pu=a.paidUntil>today()?a.paidUntil:today();form.querySelector('#f_paidUntil').value=m?addDays(pu,30*m):a.paidUntil};
+  form.querySelector('#f_months').dispatchEvent(new Event('change'));
+}
+function toggleBlock(id){const c=centers().find(x=>x.a.id===id);if(!c)return;const a=c.a,n=c.s.name||a.email;
+  const run=async st=>{try{await setCenter(id,{status:st});ownerRender();toast(st==='blocked'?`«${n}» заблокирован`:`«${n}» разблокирован`)}catch(e){toast('Ошибка: '+e.message)}};
+  if(a.status==='blocked')return run('active');
+  ask('Заблокировать центр?',`«${esc(n)}» не сможет войти в кабинет, пока вы не разблокируете его. Данные сохранятся.`,'Заблокировать',()=>run('blocked'))}
+function deleteCenter(id){const c=centers().find(x=>x.a.id===id);if(!c)return;const a=c.a,n=c.s.name||a.email;
+  ask('Удалить центр навсегда?',`Кабинет «${esc(n)}» (${esc(a.email)}) и все его данные — студенты, группы, платежи — будут удалены без возможности восстановления.`,'Удалить навсегда',async()=>{
+    const{error}=await sb.from('centers').delete().eq('id',id);if(error)return toast('Ошибка: '+error.message);
+    await ownerReload();toast('Центр удалён')})}
+function impersonate(id){sessionStorage.setItem(IMP,id);mode='app';history.replaceState(null,'','#dashboard');boot()}
+
+OV.plans=()=>{
+  const cs=centers();
+  $v(`${head('Тарифы','Цены и лимиты, которые видят учебные центры')}
+  <div class="gcards rise">${plans().map((p,i)=>{const n=cs.filter(x=>x.a.plan===p.id&&x.a.id!=='demo').length;return `<div class="plan-card ${i===plans().length-1?'dark':''}">
+  <div style="display:flex;justify-content:space-between;align-items:center"><span class="chip ${i===plans().length-1?'c-ink':'c-plain'}">${n} ${pl(n,['центр','центра','центров'])}</span><button class="btn sm icon ${i===plans().length-1?'':'ghost'}" title="Изменить" onclick="editPlan('${p.id}')">${ic('edit',15)}</button></div>
+  <h3>${esc(p.name)}</h3><div class="pr">${p.price?num(p.price):'0'}<small> сум / ${p.id==='trial'?`${p.days} дн.`:'мес'}</small></div>
+  <ul><li>${ic('tick',16)}${p.limit?`До ${p.limit} студентов`:'Без лимита студентов'}</li><li>${ic('tick',16)}Свой логотип и цвета</li><li>${ic('tick',16)}${p.id==='trial'?`Пробный период ${p.days} ${pl(p.days,['день','дня','дней'])}`:`Период ${p.days} ${pl(p.days,['день','дня','дней'])}`}</li></ul>
+  <div style="margin-top:auto;font-size:12.5px;opacity:.65">Выручка: ${fmt(cs.filter(x=>x.a.plan===p.id&&isPaying(x.a)).length*p.price)}/мес</div></div>`}).join('')}</div>`);
+};
+function editPlan(id){const p=plans().find(x=>x.id===id);
+  drawer('Тариф',p.id==='trial'?'Новые центры автоматически получают этот тариф при регистрации':'Изменения увидят все центры на этом тарифе',[{k:'name',l:'Название',req:1},{k:'price',l:'Цена в месяц, сум',type:'number'},{k:'limit',l:'Лимит студентов (0 — без лимита)',type:'number'},{k:'days',l:p.id==='trial'?'Длительность пробного периода, дней':'Длительность периода, дней',type:'number',min:1}],
+  async d=>{const{error}=await sb.from('plans').update({name:d.name,price:+d.price||0,student_limit:+d.limit||0,days:Math.max(1,+d.days||1)}).eq('id',id);
+    if(error)throw new Error(error.message);await loadPlans();return `Тариф «${d.name}» сохранён`},p)}
+
+OV.settings=()=>{
+  const cs=centers();
+  $v(`${head('Настройки','Доступ владельца и данные платформы')}
+  <div class="bento rise"><div class="card s6"><div class="eyebrow">${ic('settings',14)}Пароль владельца</div>
+    <div style="color:var(--muted);font-size:13px;margin-top:10px;word-break:break-all">Аккаунт: <b style="color:var(--ink)">${esc(ownerUser?.email||'')}</b></div>
+    <form id="opw" novalidate style="margin-top:16px"><div class="field"><label class="l">Текущий пароль</label><input class="input" type="password" name="old" autocomplete="current-password"></div>
+    <div class="field"><label class="l">Новый пароль</label><input class="input" type="password" name="p1" autocomplete="new-password" placeholder="Минимум 8 символов"></div>
+    <div class="field"><label class="l">Повторите новый пароль</label><input class="input" type="password" name="p2" autocomplete="new-password"></div>
+    <div id="operr" style="color:var(--coral);font-weight:600;font-size:13px;min-height:18px;margin-bottom:8px"></div><button class="btn ink">Сменить пароль</button></form></div>
+  <div class="card s6"><div class="eyebrow">${ic('file',14)}Данные платформы</div>
+    <p style="color:var(--muted);font-size:13px">Скачайте копию всех центров, тарифов и данных одним файлом.</p>
+    <button class="btn" onclick="exportPlatform()">${ic('down',16)}Скачать копию платформы</button>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px">${[['Центров',cs.length],['Студентов',cs.reduce((s,x)=>s+x.students,0)],['Тарифов',plans().length]].map(([l,v])=>`<div style="background:var(--paper);border-radius:14px;padding:12px 16px;flex:1;min-width:100px"><div style="font-size:12px;color:var(--muted);font-weight:700">${l}</div><div style="font-size:22px;font-weight:800">${v}</div></div>`).join('')}</div>
+    <button class="btn" style="margin-top:14px" onclick="ownerReload();toast('Обновлено')">${ic('up',16)}Обновить данные</button>
+    <button class="btn" style="margin-top:14px" onclick="ownerLogout()">${ic('logout',16)}Выйти из админки</button></div></div>`);
+  document.getElementById('opw').onsubmit=async e=>{e.preventDefault();const f=e.target,err=t=>document.getElementById('operr').textContent=t;
+    if(f.p1.value.length<8)return err('Новый пароль должен быть не короче 8 символов');if(f.p1.value!==f.p2.value)return err('Пароли не совпадают');
+    const btn=f.querySelector('button');btn.disabled=true;
+    try{const{error:e1}=await sb.auth.signInWithPassword({email:ownerUser.email,password:f.old.value});if(e1)return err('Текущий пароль неверный');
+      const{error:e2}=await sb.auth.updateUser({password:f.p1.value});if(e2)return err(authErr(e2.message));
+      f.reset();err('');toast('Пароль изменён')}finally{btn.disabled=false}};
+};
+function exportPlatform(){const out={exported:today(),plans:plans(),centers:OC};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download=`ustoz-platform-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+// ================= Command palette =================
+function openPalette(){
+  openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="palette"><input id="pq" placeholder="Поиск студентов, групп, разделов…" autocomplete="off"><div class="res" id="pr"></div></div>`);
+  const q=document.getElementById('pq'),r=document.getElementById('pr');let sel=0,items=[];
+  const go=x=>{closeLayer();x.go()};
+  const draw=()=>{const s=q.value.toLowerCase().trim();
+    items=[...ROUTES.map(([k,i,t])=>({t,k:'Раздел',ico:ic(i),go:()=>location.hash=k})),
+      ...db.students.map(x=>({t:x.name,k:groupOf(x)?.name||'Студент',ico:av(x.name),go:()=>{stQ=x.name;stG='';location.hash==='#students'?render():location.hash='students'}})),
+      ...db.groups.map(g=>({t:g.name,k:'Группа',ico:`<span style="width:34px;height:34px;border-radius:10px;background:${gColor(g)};flex-shrink:0"></span>`,go:()=>{attG=g.id;location.hash='groups'}})),
+      {t:'Принять оплату',k:'Действие',ico:ic('wallet'),go:()=>setTimeout(()=>addPayment(),10)},{t:'Новый студент',k:'Действие',ico:ic('plus'),go:()=>setTimeout(()=>editStudent(),10)},{t:'Новая заявка',k:'Действие',ico:ic('target'),go:()=>setTimeout(()=>editLead(),10)}]
+      .filter(x=>!s||x.t.toLowerCase().includes(s)).slice(0,9);
+    sel=Math.max(0,Math.min(sel,items.length-1));
+    r.innerHTML=items.map((x,i)=>`<div class="r ${i===sel?'sel':''}" data-i="${i}">${x.ico}<b>${esc(x.t)}</b><span class="k">${esc(x.k)}</span></div>`).join('')||'<div style="padding:20px;color:var(--muted)">Ничего не найдено</div>';
+    r.querySelectorAll('.r').forEach(el=>el.onclick=()=>go(items[+el.dataset.i]))};
+  q.oninput=()=>{sel=0;draw()};
+  q.onkeydown=e=>{if(e.key==='ArrowDown'){sel=Math.min(items.length-1,sel+1);draw();e.preventDefault()}if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);draw();e.preventDefault()}if(e.key==='Enter'&&items[sel])go(items[sel])};
+  draw();q.focus();
+}
+
+boot();
+</script>
+</body>
+</html>
