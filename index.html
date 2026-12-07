@@ -478,6 +478,7 @@ const onColor=h=>lum(h)>.42?'#141519':'#FFFFFF';
 // ================= Backend: Supabase =================
 // Publishable key: safe to ship in the browser. Access is enforced by row level security in the database.
 const SB_URL='https://lnbcageoywoipokasxgp.supabase.co',SB_KEY='sb_publishable_usuT-P2iaD-vOkk0PgROYA_hELWs4aT';
+let authWelcome=/type=(signup|email|invite)/.test(location.hash); // set by email confirmation links, e.g. #access_token=…&type=signup or #error_description=… from email links
 const sb=window.supabase?.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const IMP='ustoz_impersonate'; // sessionStorage: id of the center the platform owner is viewing
 // ---- plans (edited by the platform owner, stored in the `plans` table) ----
@@ -492,6 +493,25 @@ const unlimited=a=>a.paidUntil>='2090';
 let mode='app',me=null,db=null;
 const emptyData=()=>({teachers:[],groups:[],students:[],payments:[],attendance:{},leads:[],settings:{name:'',tagline:'',logo:'',color:BRAND[0],onboarded:false}});
 const dataOf=d=>{const{settings,...rest}=d;return rest};
+const okLogo=v=>/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(v||'')?v:'';
+const okColor=v=>/^#[0-9a-f]{6}$/i.test(v||'')?v:BRAND[0];
+function cleanData(d){
+  d=d&&typeof d==='object'?d:{};const ids=new Map();
+  const id=v=>{v=String(v??'');if(/^[A-Za-z0-9_-]{1,40}$/.test(v))return v;if(!ids.has(v))ids.set(v,uid());return ids.get(v)};
+  const ref=v=>v?id(v):'';
+  const str=(v,n=200)=>String(v??'').slice(0,n);
+  const numv=v=>{v=+v;return Number.isFinite(v)&&v>=0?v:0};
+  const date=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))?String(v):today();
+  const arr=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'):[];
+  const att=d.attendance&&typeof d.attendance==='object'&&!Array.isArray(d.attendance)?d.attendance:{};
+  return{
+    teachers:arr(d.teachers).map(t=>({id:id(t.id),name:str(t.name),phone:str(t.phone,40),subject:str(t.subject,80),percent:Math.min(100,numv(t.percent))})),
+    groups:arr(d.groups).map(g=>({id:id(g.id),name:str(g.name),teacherId:ref(g.teacherId),price:numv(g.price),days:str(g.days,60),time:/^\d{2}:\d{2}$/.test(g.time)?g.time:'09:00',color:Math.floor(numv(g.color))%GCOL.length,cap:Math.max(1,Math.floor(numv(g.cap))||12)})),
+    students:arr(d.students).map(x=>({id:id(x.id),name:str(x.name),phone:str(x.phone,40),groupId:ref(x.groupId),joined:date(x.joined),note:str(x.note,500)})),
+    payments:arr(d.payments).map(p=>({id:id(p.id),studentId:ref(p.studentId),amount:numv(p.amount),date:date(p.date),method:str(p.method,40)})),
+    attendance:Object.fromEntries(Object.entries(att).filter(([k,r])=>/^[A-Za-z0-9_-]{1,40}\|\d{4}-\d{2}-\d{2}$/.test(k)&&r&&typeof r==='object').map(([k,r])=>{const[g,dt]=k.split('|');return[id(g)+'|'+dt,Object.fromEntries(Object.entries(r).filter(([,v])=>v==='p'||v==='a').map(([sid,v])=>[id(sid),v]))]})),
+    leads:arr(d.leads).map(l=>({id:id(l.id),name:str(l.name),phone:str(l.phone,40),course:str(l.course,80),source:str(l.source,40),status:['new','contacted','trial','lost'].includes(l.status)?l.status:'new'}))};
+}
 
 // ---- saving: debounced, one request at a time, guarded by updated_at so two devices don't overwrite each other ----
 let saveTimer=null,saving=null,dirty=false;
@@ -506,9 +526,11 @@ async function flush(){
       .eq('id',me.centerId).eq('updated_at',me.updatedAt).select('updated_at');
     if(error){
       if(String(error.message).includes('STUDENT_LIMIT')){const m=`На тарифе «${esc(planOf(me).name)}» можно вести до ${planOf(me).limit} студентов. Перейдите на тариф выше — напишите в поддержку Ustoz.`;setTimeout(()=>boot().then(()=>ask('Лимит тарифа',m,'Понятно',null,false)),50)}
-      else{dirty=true;toast('Не удалось сохранить — проверьте интернет. Повторим через 5 секунд');setTimeout(save,5000)}
+      else if(!error.code){dirty=true;toast('Не удалось сохранить — проверьте интернет. Повторим через 5 секунд');setTimeout(save,5000)}
+      else{toast('Не удалось сохранить: '+error.message);setTimeout(boot,50)}
       return}
-    if(!data.length){toast('Данные изменились на другом устройстве — загрузили свежую версию');setTimeout(boot,50);return}
+    if(!data.length){const{data:{session}}=await sb.auth.getSession();
+      toast(!session?'Сессия закончилась — войдите снова':me.status!=='active'||daysLeft(me)<0?'Изменения не сохранены: доступ к кабинету закрыт':'Данные изменились на другом устройстве — загрузили свежую версию');setTimeout(boot,50);return}
     me.updatedAt=data[0].updated_at;
   })();
   try{await saving}finally{saving=null}
@@ -545,9 +567,9 @@ function applyBrand(s){
   document.title=s?.name?`${s.name} — CRM`:'Ustoz — CRM для учебных центров';
   const letter=esc((s?.name||'U').trim()[0]||'U');
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${c}"/><text x="32" y="44" font-family="Georgia,serif" font-style="italic" font-size="38" text-anchor="middle" fill="${onColor(c)}">${letter}</text></svg>`;
-  document.getElementById('favicon').href=s?.logo||'data:image/svg+xml,'+encodeURIComponent(svg);
+  document.getElementById('favicon').href=okLogo(s?.logo)||'data:image/svg+xml,'+encodeURIComponent(svg);
 }
-const markHTML=(s,cls='')=>s?.logo?`<div class="mark img ${cls}"><img src="${s.logo}" alt=""></div>`:`<div class="mark ${cls}">${esc(((s?.name||'U').trim()[0]||'U').toLowerCase())}</div>`;
+const markHTML=(s,cls='')=>okLogo(s?.logo)?`<div class="mark img ${cls}"><img src="${esc(okLogo(s.logo))}" alt=""></div>`:`<div class="mark ${cls}">${esc(((s?.name||'U').trim()[0]||'U').toLowerCase())}</div>`;
 function readLogo(file){return new Promise((res,rej)=>{
   if(!file||!/^image\//.test(file.type))return rej('Нужен файл изображения (PNG, JPG, SVG)');
   if(file.size>5e6)return rej('Файл больше 5 МБ');
@@ -620,12 +642,14 @@ const isDemo=()=>me?.id==='demo';
 const loading=t=>{document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line);text-align:center">${markHTML({name:'u'})}<p style="margin-top:14px">${t||'Загружаем кабинет…'}</p></div></div>`};
 const noBackend=()=>{document.getElementById('root').innerHTML=`<div class="owner-auth" style="background:var(--paper)"><div class="box" style="border:1px solid var(--line)">${markHTML({name:'u'})}<h2>Нет связи с сервером</h2><p>Не удалось загрузить Ustoz. Проверьте интернет и обновите страницу.</p><button class="btn ink block" onclick="location.reload()">Обновить</button></div></div>`};
 function rowToMe(r,user){return{id:r.owner_id,centerId:r.id,email:r.owner_email||user?.email||'',name:r.owner_name||user?.user_metadata?.name||'Администратор',plan:r.plan,paidUntil:r.paid_until,status:r.status,updatedAt:r.updated_at}}
-function rowToDb(r){const base=emptyData();return{...base,...(r.data||{}),settings:{...base.settings,name:r.name||'',tagline:r.tagline||'',logo:r.logo||'',color:r.color||BRAND[0],onboarded:!!r.onboarded}}}
+function rowToDb(r){return{...cleanData(r.data),settings:{name:String(r.name||''),tagline:String(r.tagline||''),logo:okLogo(r.logo),color:okColor(r.color),onboarded:!!r.onboarded}}}
 let bootSeq=0;
 async function boot(){
   closeLayer();closeNav();
   if(location.hash.startsWith('#owner'))return ownerBoot();
   if(!sb)return noBackend();
+  if(/error_description=/.test(location.hash)){const p=new URLSearchParams(location.hash.slice(1));history.replaceState(null,'',location.pathname);
+    return authView('login',/expired|invalid/i.test(p.get('error_description')||'')||p.get('error_code')==='otp_expired'?'Ссылка из письма устарела или уже использована. Войдите с email и паролем — или запросите новое письмо через «Забыли пароль?».':'Ошибка входа по ссылке: '+esc(p.get('error_description')||''))}
   if(mode==='app'&&isDemo()&&db){shell();return render()} // demo sandbox stays in memory
   await flush();
   mode='app';const seq=++bootSeq;
@@ -646,6 +670,8 @@ async function boot(){
     if(me.status==='blocked')return lockScreen('Доступ приостановлен','Кабинет временно заблокирован владельцем платформы. Свяжитесь с поддержкой Ustoz — ваши данные сохранены.');
     if(daysLeft(me)<0)return lockScreen('Подписка закончилась',`Тариф «${esc(planOf(me).name)}» закончился ${fmtDate(me.paidUntil)}. Продлите подписку, чтобы продолжить работу — все данные сохранены.`);
   }
+  if(authWelcome){authWelcome=false;toast('Почта подтверждена — добро пожаловать!')}
+  if(/access_token=/.test(location.hash))history.replaceState(null,'',location.pathname+'#dashboard');
   if(!db.settings.onboarded)return wizStart();
   shell();render();
 }
@@ -710,7 +736,7 @@ function demoLogin(){
   // In-memory sandbox: nothing is sent to the server
   mode='app';sessionStorage.removeItem(IMP);
   me={id:'demo',centerId:null,email:'demo',name:'Демо-администратор',plan:'pro',paidUntil:'2099-12-31',status:'active'};
-  db=seed();db.settings={...emptyData().settings,...db.settings,onboarded:true};
+  const sd=seed();db={...cleanData(sd),settings:{...sd.settings,onboarded:true}};
   applyBrand(db.settings);location.hash='dashboard';shell();render();
   toast('Это демо: изменения не сохраняются');
 }
@@ -993,12 +1019,12 @@ function addPayment(sid){
     d=>{db.payments.push({id:uid(),...d});return `+${fmt(d.amount)} от ${byId('students',d.studentId).name}`},{studentId:s.id});
   form.querySelector('#f_studentId').onchange=e=>{form.querySelector('#f_amount').value=sug(byId('students',e.target.value))};
 }
-function receipt(id){const p=byId('payments',id),s=byId('students',p.studentId),g=groupOf(s),st=db.settings,c=st.color;
+function receipt(id){const p=byId('payments',id),s=byId('students',p.studentId),g=groupOf(s),st=db.settings,c=okColor(st.color);
   const w=window.open('','_blank','width=440,height=640');if(!w){toast('Разрешите всплывающие окна для печати');return}
-  const logo=st.logo?`<img src="${st.logo}" style="width:48px;height:48px;object-fit:contain;border-radius:12px;background:#fff">`:`<div style="width:48px;height:48px;border-radius:14px;background:${c};color:${onColor(c)};display:grid;place-items:center;font:italic 28px Georgia">${esc((st.name[0]||'U').toLowerCase())}</div>`;
+  const logo=okLogo(st.logo)?`<img src="${esc(okLogo(st.logo))}" style="width:48px;height:48px;object-fit:contain;border-radius:12px;background:#fff">`:`<div style="width:48px;height:48px;border-radius:14px;background:${c};color:${onColor(c)};display:grid;place-items:center;font:italic 28px Georgia">${esc((st.name[0]||'U').toLowerCase())}</div>`;
   w.document.write(`<html><head><title>Квитанция</title><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Manrope:wght@500;800&display=swap" rel="stylesheet"><style>@media print{body{background:#fff!important}}</style></head><body style="font-family:Manrope,sans-serif;padding:28px;background:#F3EFE6;margin:0"><div style="background:#FFFDF8;border-radius:20px;padding:28px;border:1px solid #E5DFD2;max-width:380px;margin:auto">
   <div style="display:flex;align-items:center;gap:12px">${logo}<div><div style="font-family:'Instrument Serif',Georgia,serif;font-size:26px;line-height:1">${esc(st.name)}</div><div style="color:#7A766D;font-size:12px">${esc(st.tagline||'')}</div></div></div>
-  <div style="color:#7A766D;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin:22px 0 10px">Квитанция № ${p.id.toUpperCase().slice(0,8)}</div>
+  <div style="color:#7A766D;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin:22px 0 10px">Квитанция № ${esc(p.id.toUpperCase().slice(0,8))}</div>
   ${[['Студент',s?.name],['Группа',g?.name],['Дата',p.date.split('-').reverse().join('.')],['Способ',p.method]].map(([a,b])=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed #E5DFD2"><span style="color:#7A766D">${a}</span><b style="text-align:right">${esc(b||'—')}</b></div>`).join('')}
   <div style="margin-top:22px;background:#141519;border-radius:14px;padding:18px;display:flex;justify-content:space-between;align-items:center"><span style="color:#aaa">Оплачено</span><b style="font-size:22px;color:${c}">${fmt(p.amount)}</b></div></div><script>setTimeout(()=>print(),700)<\/script></body></html>`);w.document.close()}
 
@@ -1031,7 +1057,7 @@ V.settings=()=>{
     <div class="card s5"><div class="eyebrow">${ic('cap',14)}Аккаунт</div>
       <div style="display:flex;align-items:center;gap:12px;margin:16px 0 18px"><div class="me" style="cursor:default">${esc(initials(me.name))}</div><div style="min-width:0"><b>${esc(me.name)}</b><div style="color:var(--muted);font-size:13px;word-break:break-all">${esc(me.id==='demo'?'Демо-аккаунт':me.email)}</div></div></div>
       <button class="btn" onclick="logout()">${ic('logout',16)}Выйти</button>
-      <div class="eyebrow" style="margin-top:26px">${ic('file',14)}Данные</div><p style="color:var(--muted);font-size:13px">Данные хранятся в этом браузере. Сохраняйте копию.</p>
+      <div class="eyebrow" style="margin-top:26px">${ic('file',14)}Данные</div><p style="color:var(--muted);font-size:13px">Данные хранятся на сервере Ustoz и доступны с любого устройства. Копию можно скачать файлом.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportData()">${ic('down',16)}Скачать копию</button><label class="btn">${ic('upload',16)}Загрузить<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" onclick="ask('Загрузить демо?','Текущие студенты, группы и платежи будут заменены демо-данными. Бренд сохранится.','Заменить',()=>{db={...seed(),settings:db.settings};save();render();toast('Демо-данные загружены')})">${ic('sparkle',16)}Демо-данные</button>
       <button class="btn danger" onclick="ask('Очистить всё?','Все студенты, группы, учителя, платежи и заявки будут удалены без возможности восстановления. Бренд сохранится.','Очистить',()=>{db={...emptyData(),settings:db.settings};save();render();toast('Данные очищены')})">${ic('trash',16)}Очистить</button></div></div>
@@ -1041,7 +1067,7 @@ function refreshBrand(){applyBrand(db.settings);shell();render()}
 function saveBrandText(){const n=document.getElementById('cn').value.trim();if(!n){toast('Название не может быть пустым');return}db.settings.name=n;db.settings.tagline=document.getElementById('ct').value.trim();save();refreshBrand();toast('Бренд обновлён')}
 function setLogo(f){readLogo(f).then(u=>{db.settings.logo=u;save();refreshBrand();toast('Логотип обновлён')},m=>toast(m))}
 function exportData(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download=`${(db.settings.name||'ustoz').replace(/[^\wа-яё-]+/gi,'_')}-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function importData(f){f&&f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.isArray(d.students)||!Array.isArray(d.groups))throw 0;db={...emptyData(),...d,settings:{...db.settings,...d.settings,onboarded:true}};save();refreshBrand();toast('Данные загружены')}catch{toast('Неверный файл')}})}
+function importData(f){f&&f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.isArray(d.students)||!Array.isArray(d.groups))throw 0;db={...cleanData(d),settings:db.settings};if(planOf(me).limit&&db.students.length>planOf(me).limit)toast(`В файле ${db.students.length} студентов — больше лимита тарифа`);save();refreshBrand();toast('Данные загружены')}catch{toast('Неверный файл')}})}
 
 // ================= Platform owner (super-admin) =================
 const OROUTES=[['dashboard','home','Обзор'],['centers','layers','Центры'],['plans','wallet','Тарифы'],['settings','settings','Настройки']];
@@ -1112,7 +1138,7 @@ function ownerRender(){
   OV[c]();
 }
 function centers(){const m=ym();return OC.map(r=>{const d=r.data||{};
-  return{a:{id:r.id,email:r.owner_email||'',name:r.owner_name||'',plan:r.plan,paidUntil:r.paid_until,status:r.status,created:(r.created_at||'').slice(0,10)},s:{...emptyData().settings,name:r.name||'',tagline:r.tagline||'',logo:r.logo||'',color:r.color||BRAND[0],onboarded:r.onboarded},
+  return{a:{id:r.id,email:r.owner_email||'',name:r.owner_name||'',plan:r.plan,paidUntil:r.paid_until,status:r.status,created:(r.created_at||'').slice(0,10)},s:{name:String(r.name||''),tagline:String(r.tagline||''),logo:okLogo(r.logo),color:okColor(r.color),onboarded:!!r.onboarded},
     students:(d.students||[]).length,groups:(d.groups||[]).length,teachers:(d.teachers||[]).length,income:(d.payments||[]).filter(p=>ym(p.date)===m).reduce((x,p)=>x+ +p.amount,0)}})}
 function cStatus(a){return a.status==='blocked'?['Заблокирован','c-coral','blocked']:daysLeft(a)<0?['Истёк','c-amber','expired']:a.plan==='trial'?['Пробный','c-violet','trial']:['Активен','c-green','active']}
 const isPaying=a=>a.status!=='blocked'&&daysLeft(a)>=0&&a.plan!=='trial'&&a.id!=='demo';
