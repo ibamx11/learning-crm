@@ -135,20 +135,21 @@ async function onUpdate(token: string, u: any) {
   if (quiet) await send(token, chatId, `✉️ <b>${esc(c.name)}</b>: xabaringiz yetkazildi. / сообщение передано.`);
 }
 
-// Who is calling and may they write to this parent thread
+// Who is calling: the owner, a teacher (teacherId) or a staff member (staff) — with their permissions
 async function staffFor(userId: string, isAdmin: boolean, centerId?: string) {
   const cols = "id, name, owner_id, owner_name, status, paid_until, data";
-  let center: any = null, teacherId: string | null = null;
+  let center: any = null, teacherId: string | null = null, staff: any = null, perms: string[] = [];
   if (isAdmin && centerId) ({ data: center } = await admin.from("centers").select(cols).eq("id", centerId).maybeSingle());
   if (!center) ({ data: center } = await admin.from("centers").select(cols).eq("owner_id", userId).maybeSingle());
   if (!center) {
-    const { data: mem } = await admin.from("center_members").select("center_id, teacher_id").eq("user_id", userId).maybeSingle();
+    const { data: mem } = await admin.from("center_members").select("center_id, teacher_id, role, name, title, perms").eq("user_id", userId).maybeSingle();
     if (mem) {
       ({ data: center } = await admin.from("centers").select(cols).eq("id", mem.center_id).maybeSingle());
-      teacherId = mem.teacher_id;
+      perms = mem.perms ?? [];
+      if (mem.role === "staff") staff = mem; else teacherId = mem.teacher_id;
     }
   }
-  return { center, teacherId };
+  return { center, teacherId, staff, perms };
 }
 
 // ---------------- requests from the app ----------------
@@ -204,8 +205,8 @@ Deno.serve(async (req) => {
 
   if (!sec.tg_token) return out({ error: "BOT_OFF" }, 409);
 
-  // Which center: the platform owner may name one; everyone else gets their own (as owner or teacher)
-  const { center, teacherId } = await staffFor(user.id, isAdmin, body.center_id ? String(body.center_id) : undefined);
+  // Which center: the platform owner may name one; everyone else gets their own (as owner, teacher or staff)
+  const { center, teacherId, staff, perms } = await staffFor(user.id, isAdmin, body.center_id ? String(body.center_id) : undefined);
   if (!center) return out({ error: "NO_CENTER" }, 403);
   const active = center.status === "active" && center.paid_until >= tashkentDay();
   if (!active && !isAdmin) return out({ error: "CENTER_INACTIVE" }, 403);
@@ -219,7 +220,8 @@ Deno.serve(async (req) => {
 
   // Staff answers a parent: saved to the chat and sent to every Telegram chat linked to that student
   if (action === "parent_reply") {
-    if (center.owner_id !== user.id && teacherId === null) return out({ error: "FORBIDDEN" }, 403);
+    const isOwner = center.owner_id === user.id || isAdmin;
+    if (!isOwner && !perms.includes("parents")) return out({ error: "FORBIDDEN" }, 403);
     if (!active) return out({ error: "CENTER_INACTIVE" }, 403);
     const sid = String(body.student_id ?? ""), text = String(body.text ?? "").trim();
     if (!ID.test(sid) || !text || text.length > 2000) return out({ error: "BAD_INPUT" }, 400);
@@ -228,10 +230,12 @@ Deno.serve(async (req) => {
     if (teacherId !== null && gOf(s.groupId)?.teacherId !== teacherId) return out({ error: "FORBIDDEN" }, 403);
     const { data: links } = await admin.from("tg_links").select("chat_id").eq("center_id", center.id).eq("student_id", sid);
     if (!links?.length) return out({ error: "NO_LINK" }, 409);
-    const author = teacherId === null
+    const author = staff
+      ? [String(staff.name || "").trim() || "Xodim", String(staff.title || "").trim()].filter(Boolean).join(" · ")
+      : teacherId === null
       ? (String(center.owner_name || "").trim() || "Administrator")
       : String((Array.isArray(d.teachers) ? d.teachers : []).find((t: any) => t?.id === teacherId)?.name || "O'qituvchi");
-    const role = teacherId === null ? "owner" : "teacher";
+    const role = staff ? "staff" : teacherId === null ? "owner" : "teacher";
     const { data: msg, error } = await admin.from("chat_messages").insert({
       center_id: center.id, kind: "parent", peer: sid, author_id: user.id, author_role: role, author_name: author.slice(0, 120), body: text,
     }).select("*").single();
@@ -242,6 +246,7 @@ Deno.serve(async (req) => {
   }
 
   if (action === "attendance") {
+    if (staff && !perms.includes("attendance")) return out({ error: "FORBIDDEN" }, 403);
     const groupId = String(body.group_id ?? ""), day = String(body.day ?? "");
     if (!ID.test(groupId) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return out({ error: "BAD_INPUT" }, 400);
     if (day !== tashkentDay() && day !== tashkentDay(-1)) return out({ error: "OLD_DAY" }, 400);
@@ -263,6 +268,7 @@ Deno.serve(async (req) => {
   }
 
   if (teacherId !== null) return out({ error: "FORBIDDEN" }, 403);
+  if (staff && !perms.includes("payments")) return out({ error: "FORBIDDEN" }, 403);
 
   if (action === "payment") {
     const pid = String(body.payment_id ?? "");
