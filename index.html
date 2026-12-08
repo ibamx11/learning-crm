@@ -9,14 +9,22 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Darsbox — CRM для учебных центров">
 <meta property="og:description" content="Студенты, группы, оплаты, посещаемость и заявки — в одном месте, под вашим брендом.">
-<meta property="og:image" content="/icon.svg">
+<meta property="og:url" content="https://darsbox.vercel.app/">
+<meta property="og:site_name" content="Darsbox">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:image" content="https://darsbox.vercel.app/media/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://darsbox.vercel.app/media/og.png">
+<link rel="canonical" href="https://darsbox.vercel.app/">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Darsbox">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/media/apple-touch-icon.png">
 <link id="favicon" rel="icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Playfair+Display:ital,wght@0,500;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="/vendor/supabase-js-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
 <style>
 :root{
@@ -368,6 +376,85 @@ input[type=date],input[type=month],input[type=time]{min-height:42px}
 .popover a:hover,.popover button:hover{background:var(--paper)}
 
 /* ---------- Auth & onboarding ---------- */
+/* ---------- Landing ---------- */
+.lp{position:relative;z-index:1;--pf:"Playfair Display",Georgia,serif;color:var(--ink);font-size:16px;overflow-x:hidden}
+.lp .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+.lp h1,.lp h2{font-family:var(--pf);font-weight:500;letter-spacing:-.02em;margin:0}
+.lp em{font-style:italic;color:var(--lime)}
+.lp .hdr{position:sticky;top:0;z-index:20;background:rgba(20,21,25,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff}
+.lp .hdr .wrap{display:flex;align-items:center;gap:12px;height:68px}
+.lp .hdr .lg{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;margin-right:auto;color:#fff;text-decoration:none}
+.lp .lang{display:flex;background:rgba(255,255,255,.08);border-radius:99px;padding:3px}
+.lp .lang button{border:0;background:none;color:#BDBAB2;font:700 12px var(--sans);padding:7px 11px;border-radius:99px;cursor:pointer}
+.lp .lang button.on{background:#fff;color:var(--ink)}
+.lp .b{display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font:800 15px var(--sans);padding:14px 22px;border-radius:99px;text-decoration:none;transition:transform .2s var(--ease),box-shadow .2s}
+.lp .b:hover{transform:translateY(-2px)}
+.lp .b.lime{background:var(--lime);color:var(--ink);box-shadow:0 12px 34px rgba(211,243,107,.35)}
+.lp .b.ghost{background:rgba(255,255,255,.1);color:#fff}
+.lp .b.ink{background:var(--ink);color:#fff}
+.lp .b.sm{padding:10px 16px;font-size:13.5px}
+.lp .hero{background:radial-gradient(90% 70% at 85% 10%,#5B3FF0 0%,rgba(91,63,240,0) 60%),radial-gradient(70% 60% at 0% 100%,rgba(211,243,107,.22),rgba(211,243,107,0) 60%),var(--ink);color:#fff;padding:56px 0 80px;overflow:hidden}
+.lp .hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+.lp .kick{display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px;color:#E9E6DD}
+.lp .kick i{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 12px var(--lime)}
+.lp .hero h1{font-size:68px;line-height:1.02;margin:22px 0 20px}
+.lp .hero p{color:#C9C6BD;font-size:18px;line-height:1.6;max-width:560px;margin:0 0 30px}
+.lp .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.lp .trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:26px;color:#A9A69D;font-size:14px;font-weight:600}
+.lp .trust span{display:inline-flex;align-items:center;gap:7px}.lp .trust svg{color:var(--lime)}
+.lp .phone{position:relative;justify-self:center;width:300px;aspect-ratio:9/16;border-radius:42px;border:8px solid #2A2C33;box-shadow:0 50px 120px rgba(0,0,0,.55),0 0 0 2px #3a3d46,0 0 120px rgba(124,108,242,.35);overflow:hidden;background:#000;transform:rotate(3deg)}
+.lp .phone video{width:100%;height:100%;object-fit:cover;display:block}
+.lp .phone .snd{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(20,21,25,.75);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:99px;padding:9px 14px;font:700 13px var(--sans);cursor:pointer;backdrop-filter:blur(8px);white-space:nowrap}
+.lp .sec{padding:84px 0}
+.lp .sec h2{font-size:48px;line-height:1.05;text-align:center;margin-bottom:14px}
+.lp .sec .lead{text-align:center;color:var(--muted);font-size:17px;max-width:620px;margin:0 auto 44px;line-height:1.55}
+.lp .pains{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.lp .pain{background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:28px}
+.lp .pain b{display:block;font-family:var(--pf);font-size:26px;font-weight:500;line-height:1.15;color:var(--coral);font-style:italic;margin-bottom:10px}
+.lp .pain span{color:var(--muted);line-height:1.55}
+.lp .answer{margin:34px auto 0;text-align:center;font-weight:800;font-size:20px;display:flex;justify-content:center;align-items:center;gap:10px}
+.lp .answer .mark{width:34px;height:34px;font-size:20px;border-radius:10px}
+.lp .feats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.lp .feat{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:24px;transition:transform .25s var(--ease),box-shadow .25s}
+.lp .feat:hover{transform:translateY(-4px);box-shadow:0 24px 50px rgba(20,21,25,.08)}
+.lp .feat .ic{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;margin-bottom:16px}
+.lp .feat .ic svg{width:24px;height:24px}
+.lp .feat b{display:block;font-size:17px;margin-bottom:8px}
+.lp .feat span{color:var(--muted);font-size:14.5px;line-height:1.55}
+.lp .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:st}
+.lp .step{background:var(--ink);color:#fff;border-radius:26px;padding:30px;position:relative;overflow:hidden}
+.lp .step:nth-child(2){background:#5B3FF0}.lp .step:nth-child(3){background:var(--lime);color:var(--ink)}
+.lp .step:before{counter-increment:st;content:counter(st);font:800 64px/1 var(--sans);opacity:.18;position:absolute;right:20px;top:14px}
+.lp .step b{display:block;font-size:20px;margin-bottom:8px}.lp .step span{opacity:.8;line-height:1.55}
+.lp .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;max-width:960px;margin:0 auto}
+.lp .plan{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:30px;display:flex;flex-direction:column}
+.lp .plan.hot{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 30px 70px rgba(20,21,25,.25)}
+.lp .plan .nm{font-weight:800;font-size:15px;letter-spacing:.04em;text-transform:uppercase;opacity:.7}
+.lp .plan .pr{font:800 40px/1 var(--sans);letter-spacing:-.02em;margin:14px 0 4px}.lp .plan .pr small{font-size:15px;font-weight:700;opacity:.6;margin-left:6px;white-space:nowrap;display:inline-block}
+.lp .plan ul{list-style:none;padding:0;margin:20px 0 26px;display:grid;gap:10px}.lp .plan li{display:flex;gap:9px;align-items:center;font-weight:600}
+.lp .plan li svg{color:var(--green)}.lp .plan.hot li svg{color:var(--lime)}
+.lp .plan .b{margin-top:auto;justify-content:center}
+.lp .faq{max-width:780px;margin:0 auto;display:grid;gap:12px}
+.lp details{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:4px 24px}
+.lp summary{cursor:pointer;font-weight:800;font-size:17px;padding:18px 0;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.lp summary::-webkit-details-marker{display:none}
+.lp summary:after{content:"+";font-size:24px;line-height:1;color:var(--muted);transition:transform .2s}
+.lp details[open] summary:after{transform:rotate(45deg)}
+.lp details p{margin:0 0 20px;color:var(--muted);line-height:1.6}
+.lp .final{background:radial-gradient(80% 90% at 50% 0%,#7C6CF2,#5B3FF0 60%,#3D2BD6);color:#fff;border-radius:36px;padding:64px 28px;text-align:center;margin:0 24px}
+.lp .final h2{font-size:52px;margin-bottom:12px}.lp .final p{color:#E4E0FF;font-size:18px;margin:0 0 28px}
+.lp footer{padding:48px 0 40px;color:var(--muted);font-size:14px}
+.lp footer .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center}
+.lp footer a{color:var(--ink);font-weight:700;text-decoration:none}
+.lp footer .lg{display:flex;align-items:center;gap:9px;font-weight:800;color:var(--ink);margin-right:auto}
+.lp .doc{max-width:760px;margin:0 auto;padding:56px 24px 40px;line-height:1.65}
+.lp .doc h1{font-size:44px;margin-bottom:8px}.lp .doc h3{margin:28px 0 8px;font-size:18px}.lp .doc p,.lp .doc li{color:#3d3b36}
+.rv{opacity:0;transform:translateY(24px);transition:opacity .7s var(--ease),transform .7s var(--ease)}.rv.in{opacity:1;transform:none}
+@media(max-width:980px){.lp .feats{grid-template-columns:repeat(2,1fr)}.lp .hero .wrap{grid-template-columns:1fr}.lp .hero h1{font-size:50px}.lp .phone{width:260px;transform:none}}
+@media(max-width:720px){.lp .pains,.lp .steps{grid-template-columns:1fr}.lp .sec{padding:60px 0}.lp .sec h2,.lp .final h2{font-size:36px}.lp .hero{padding:36px 0 60px}.lp .hero h1{font-size:40px}.lp .hero p{font-size:16px}.lp .hdr .login-t{display:none}.lp .final{margin:0 12px;border-radius:28px}}
+@media(max-width:480px){.lp .feats{grid-template-columns:1fr}.lp .hdr .b.lime{padding:10px 13px}.lp .ctas .b{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
+
 .auth{min-height:100vh;display:grid;grid-template-columns:1.05fr 1fr;position:relative;z-index:1}
 .auth .art{background:var(--ink);color:#fff;padding:44px;display:flex;flex-direction:column;position:relative;overflow:hidden}
 .auth .art h1{font-family:var(--serif);font-weight:400;font-size:64px;line-height:.98;margin:auto 0 18px;max-width:560px;position:relative}
@@ -787,7 +874,13 @@ async function boot(){
   mode='app';const seq=++bootSeq;
   const{data:{session}}=await sb.auth.getSession();
   if(seq!==bootSeq)return;
-  if(!session){me=null;db=null;sessionStorage.removeItem(IMP);applyBrand(null);return authView(authMode)}
+  if(!session){me=null;db=null;sessionStorage.removeItem(IMP);applyBrand(null);
+    const h=location.hash.slice(1);if(['login','signup','reset'].includes(h))return authView(h);
+    await Promise.all([loadPlans(),loadSupport()]).catch(()=>{});if(seq!==bootSeq)return;
+    if(h==='privacy')return privacyView();
+    if(!h&&localStorage.getItem('dx_seen'))return authView('login');
+    return landingView()}
+  localStorage.setItem('dx_seen','1');
   loading();
   const imp=sessionStorage.getItem(IMP);
   const[{data:rows,error}]=await Promise.all([imp?sb.from('centers').select('*').eq('id',imp):sb.from('centers').select('*').eq('owner_id',session.user.id),loadPlans(),loadSupport()]);
@@ -837,9 +930,104 @@ const authErr=m=>{m=String(m||'');
   if(/fetch|network/i.test(m))return 'Нет связи с сервером — проверьте интернет';
   return 'Ошибка: '+m};
 const appUrl=()=>location.origin+location.pathname;
+// ---------- Public landing (RU/UZ) for visitors who are not signed in ----------
+let LL=localStorage.getItem('dx_lang')||(/^uz/i.test(navigator.language||'')?'uz':'ru');
+const LT={
+ru:{login:'Войти',start:'Начать бесплатно',kick:'CRM для учебных центров Узбекистана',
+ h:'Учебный центр <em>без хаоса</em> в тетрадях и чатах',
+ p:'Ученики, группы, оплаты, посещаемость и долги — в одном кабинете. Родители получают уведомления в Telegram, а каждый сотрудник работает в своём разделе.',
+ cta:'Начать бесплатно — {d} дней',demo:'Посмотреть демо',trust:['Без карты','Регистрация за 1 минуту','Работает с телефона'],sound:'🔊 Со звуком',mute:'🔇 Без звука',
+ painH:'Знакомые вопросы?',painL:'Если ответ на них ищется дольше пяти секунд — центр теряет деньги и родителей.',
+ pains:[['Кто не оплатил в этом месяце?','Ищете по тетрадям и Excel, а долги тем временем копятся.'],['Кто вчера пропустил урок?','Отметки на бумаге, а родители узнают обо всём последними.'],['Сколько центр заработал?','Цифры разбросаны по кассе, Click и Payme.']],
+ answer:'Darsbox отвечает на всё это за 5 секунд.',
+ featH:'Всё для работы центра — в одном месте',featL:'Без установки: открываете в браузере на компьютере или телефоне и работаете.',
+ feats:[['wallet','Оплаты и долги','Учёт оплат наличными, Click, Payme и Uzum. Должники — списком, квитанция — в один клик.'],['check','Посещаемость','Отметка урока за 10 секунд с телефона. История по каждому ученику.'],['send','Уведомления в Telegram','Родители сразу узнают о пропусках и оплатах. Напоминание должникам — одной кнопкой.'],['users','Сотрудники и права','Менеджер, бухгалтер, учителя — каждый видит только разрешённые разделы.'],['target','Заявки','Воронка: новые → связались → пробный урок. Заявка становится учеником в один клик.'],['palette','Ваш бренд','Логотип, название и цвета центра — в кабинете и на квитанциях.'],['upload','Импорт из Excel','Перенесите учеников из таблицы за пару минут.'],['briefcase','Чат команды','Переписка с учителями и сотрудниками прямо в кабинете.']],
+ stepsH:'Как начать',steps:[['Зарегистрируйтесь','Email и пароль — меньше минуты.'],['Добавьте учеников','Вручную или импортом из Excel.'],['Работайте','Отмечайте уроки и принимайте оплаты — отчёты и должники считаются сами.']],
+ priceH:'Тарифы',priceL:'Начните бесплатно и платите, только когда понравится.',free:'бесплатно',perM:'сум / мес',days:'{d} дней',lim:'До {n} учеников',nolim:'Без лимита учеников',allF:'Все функции',brandF:'Свой логотип и цвета',tgF:'Уведомления в Telegram',choose:'Начать',
+ faqH:'Вопросы',
+ faq:[['Нужна ли карта для пробного периода?','Нет. {d} дней работаете бесплатно, карта не нужна.'],['Как оплатить тариф?','После регистрации реквизиты для оплаты есть прямо в кабинете. Остались вопросы — позвоните или напишите нам.'],['Что будет после пробного периода?','Все данные сохраняются. Оплатите тариф — и продолжайте с того же места.'],['Можно перенести учеников из Excel?','Да, есть импорт из Excel и CSV.'],['Работает ли с телефона?','Да. Darsbox открывается в браузере на любом телефоне, его можно добавить на главный экран как приложение.'],['Безопасны ли данные?','Каждый центр видит только свои данные, сотрудники — только разрешённые разделы. Соединение защищено (HTTPS).']],
+ finalH:'Попробуйте {d} дней бесплатно',finalP:'Регистрация за 1 минуту. Без карты.',contacts:'Контакты',privacy:'Политика конфиденциальности',back:'На главную',
+ privH:'Политика конфиденциальности',
+ priv:[['Что это за сервис','Darsbox — облачный сервис для учёта в учебных центрах: ученики, группы, оплаты, посещаемость, заявки.'],
+  ['Какие данные мы обрабатываем','Email и имя владельца аккаунта; данные, которые центр вносит сам (ученики, родители, телефоны, оплаты, посещаемость, заявки); технические данные входа в аккаунт.'],
+  ['Зачем','Только чтобы сервис работал: хранить данные центра, показывать их сотрудникам центра с выданными правами, отправлять уведомления родителям в Telegram по действию центра, отвечать в поддержке.'],
+  ['Кто имеет доступ','Данные центра видят только его владелец и сотрудники, которым он дал доступ. Мы не продаём данные и не передаём их третьим лицам, кроме подрядчиков, без которых сервис не работает (хостинг и база данных), — в нужном для этого объёме.'],
+  ['Ответственность центра','Учебный центр сам вносит данные учеников и родителей и отвечает за то, чтобы у него было их согласие на обработку.'],
+  ['Хранение и удаление','Данные хранятся, пока аккаунт активен. Чтобы удалить аккаунт и все данные центра, свяжитесь с поддержкой.'],
+  ['Контакты','{c}']]},
+uz:{login:'Kirish',start:'Bepul boshlash',kick:'O‘zbekistondagi o‘quv markazlari uchun CRM',
+ h:'O‘quv markazi — <em>daftar va chatlarsiz</em>, tartib bilan',
+ p:'O‘quvchilar, guruhlar, to‘lovlar, davomat va qarzlar — bitta kabinetda. Ota-onalar Telegram’da xabar oladi, har bir xodim esa o‘z bo‘limida ishlaydi.',
+ cta:'Bepul boshlash — {d} kun',demo:'Demoni ko‘rish',trust:['Kartasiz','1 daqiqada ro‘yxatdan o‘tish','Telefondan ishlaydi'],sound:'🔊 Ovoz bilan',mute:'🔇 Ovozsiz',
+ painH:'Tanish savollarmi?',painL:'Agar ularga javob topish besh soniyadan ko‘p vaqt olsa — markaz pul va ota-onalarni yo‘qotadi.',
+ pains:[['Bu oy kim to‘lamadi?','Daftar va Excel’dan qidirasiz, qarzlar esa ko‘payib boradi.'],['Kecha kim darsga kelmadi?','Belgilar qog‘ozda, ota-onalar esa hammasini eng oxirida biladi.'],['Markaz qancha ishladi?','Raqamlar kassa, Click va Payme bo‘ylab tarqalgan.']],
+ answer:'Darsbox bularning barchasiga 5 soniyada javob beradi.',
+ featH:'Markaz ishi uchun hammasi — bir joyda',featL:'O‘rnatish shart emas: kompyuter yoki telefonda brauzerda ochasiz va ishlaysiz.',
+ feats:[['wallet','To‘lovlar va qarzlar','Naqd, Click, Payme va Uzum to‘lovlari hisobi. Qarzdorlar — ro‘yxatda, kvitansiya — bir klikda.'],['check','Davomat','Telefondan 10 soniyada dars belgilash. Har bir o‘quvchi bo‘yicha tarix.'],['send','Telegram xabarlari','Ota-onalar dars qoldirish va to‘lovlar haqida darhol biladi. Qarzdorlarga eslatma — bitta tugma bilan.'],['users','Xodimlar va ruxsatlar','Menejer, buxgalter, o‘qituvchilar — har biri faqat ruxsat berilgan bo‘limlarni ko‘radi.'],['target','Arizalar','Voronka: yangi → bog‘lanildi → sinov darsi. Ariza bir klikda o‘quvchiga aylanadi.'],['palette','Sizning brendingiz','Markaz logotipi, nomi va ranglari — kabinetda va kvitansiyalarda.'],['upload','Excel’dan import','O‘quvchilarni jadvaldan bir necha daqiqada ko‘chiring.'],['briefcase','Jamoa chati','O‘qituvchilar va xodimlar bilan kabinet ichida yozishma.']],
+ stepsH:'Qanday boshlash kerak',steps:[['Ro‘yxatdan o‘ting','Email va parol — bir daqiqadan kam.'],['O‘quvchilarni qo‘shing','Qo‘lda yoki Excel’dan import qilib.'],['Ishlang','Darslarni belgilang, to‘lovlarni qabul qiling — hisobot va qarzdorlar o‘zi hisoblanadi.']],
+ priceH:'Tariflar',priceL:'Bepul boshlang va faqat yoqsa — to‘lang.',free:'bepul',perM:'so‘m / oy',days:'{d} kun',lim:'{n} tagacha o‘quvchi',nolim:'O‘quvchilar soni cheklanmagan',allF:'Barcha funksiyalar',brandF:'O‘z logotipingiz va ranglaringiz',tgF:'Telegram xabarlari',choose:'Boshlash',
+ faqH:'Savollar',
+ faq:[['Sinov davri uchun karta kerakmi?','Yo‘q. {d} kun bepul ishlaysiz, karta kerak emas.'],['Tarifni qanday to‘lash mumkin?','Ro‘yxatdan o‘tgach, to‘lov rekvizitlari kabinetning o‘zida bor. Savollar bo‘lsa — qo‘ng‘iroq qiling yoki yozing.'],['Sinov davridan keyin nima bo‘ladi?','Barcha ma’lumotlar saqlanadi. Tarifni to‘lang va ishni o‘sha joydan davom ettiring.'],['O‘quvchilarni Excel’dan ko‘chirsa bo‘ladimi?','Ha, Excel va CSV’dan import bor.'],['Telefondan ishlaydimi?','Ha. Darsbox istalgan telefonda brauzerda ochiladi, uni ilova kabi bosh ekranga qo‘shish mumkin.'],['Ma’lumotlar xavfsizmi?','Har bir markaz faqat o‘z ma’lumotlarini, xodimlar esa faqat ruxsat berilgan bo‘limlarni ko‘radi. Ulanish himoyalangan (HTTPS).'],['Kabinet o‘zbek tilidami?','Hozircha kabinet interfeysi rus tilida.']],
+ finalH:'Darsbox’ni {d} kun bepul sinab ko‘ring',finalP:'1 daqiqada ro‘yxatdan o‘tish. Kartasiz.',contacts:'Kontaktlar',privacy:'Maxfiylik siyosati',back:'Bosh sahifa',
+ privH:'Maxfiylik siyosati',
+ priv:[['Bu qanday xizmat','Darsbox — o‘quv markazlari uchun bulutli hisob xizmati: o‘quvchilar, guruhlar, to‘lovlar, davomat, arizalar.'],
+  ['Qanday ma’lumotlarni qayta ishlaymiz','Akkaunt egasining emaili va ismi; markaz o‘zi kiritadigan ma’lumotlar (o‘quvchilar, ota-onalar, telefonlar, to‘lovlar, davomat, arizalar); akkauntga kirishning texnik ma’lumotlari.'],
+  ['Nima uchun','Faqat xizmat ishlashi uchun: markaz ma’lumotlarini saqlash, ularni ruxsat berilgan xodimlarga ko‘rsatish, markaz buyrug‘i bilan ota-onalarga Telegram xabarlarini yuborish, qo‘llab-quvvatlashda javob berish.'],
+  ['Kim ko‘ra oladi','Markaz ma’lumotlarini faqat uning egasi va u ruxsat bergan xodimlar ko‘radi. Biz ma’lumotlarni sotmaymiz va uchinchi shaxslarga bermaymiz — xizmat ishlashi uchun zarur pudratchilar (xosting va ma’lumotlar bazasi) bundan mustasno, faqat kerakli hajmda.'],
+  ['Markaz mas’uliyati','O‘quvchilar va ota-onalar ma’lumotlarini markaz o‘zi kiritadi va ularni qayta ishlashga roziligi bo‘lishi uchun javob beradi.'],
+  ['Saqlash va o‘chirish','Ma’lumotlar akkaunt faol ekan saqlanadi. Akkaunt va markazning barcha ma’lumotlarini o‘chirish uchun qo‘llab-quvvatlash xizmatiga murojaat qiling.'],
+  ['Kontaktlar','{c}']]}};
+const lt=(k,v={})=>{let s=LT[LL][k];if(typeof s==='string')for(const[a,b]of Object.entries(v))s=s.split('{'+a+'}').join(b);return s};
+const trialDays=()=>(PLANS.find(p=>p.id==='trial')||{days:14}).days;
+function setLang(l){LL=l;localStorage.setItem('dx_lang',l);document.documentElement.lang=l;location.hash==='#privacy'?privacyView():landingView()}
+function lpContacts(){const ph=String(SUP.support_phone||'').trim(),tg=tgOk(SUP.support_telegram)?SUP.support_telegram:'';
+  return [ph?`<a href="tel:${esc(ph.replace(/[^\d+]/g,''))}">${ic('phone',14)} ${esc(ph)}</a>`:'',tg?`<a href="https://t.me/${tg}" target="_blank" rel="noopener">${ic('send',14)} @${esc(tg)}</a>`:''].filter(Boolean).join(' &nbsp; ')}
+function lpHeader(){return `<header class="hdr"><div class="wrap"><a class="lg" href="#" onclick="event.preventDefault();goLanding()">${markHTML({name:'d'})}Darsbox</a>
+  <div class="lang"><button class="${LL==='ru'?'on':''}" onclick="setLang('ru')">RU</button><button class="${LL==='uz'?'on':''}" onclick="setLang('uz')">UZ</button></div>
+  <button class="b ghost sm login-t" onclick="goAuth('login')">${lt('login')}</button><button class="b lime sm" onclick="goAuth('signup')">${lt('start')}</button></div></header>`}
+function lpFooter(){const c=lpContacts();return `<footer><div class="wrap"><span class="lg">${markHTML({name:'d'})}Darsbox</span>${c?`<span>${lt('contacts')}: ${c}</span>`:''}<a href="#privacy">${lt('privacy')}</a><a href="#login" onclick="event.preventDefault();goAuth('login')">${lt('login')}</a><span>© ${new Date().getFullYear()} Darsbox</span></div></footer>`}
+function goLanding(){history.pushState(null,'','#');landingView();window.scrollTo({top:0})}
+function goAuth(m){history.pushState(null,'','#'+m);authView(m);window.scrollTo({top:0})}
+function landingView(){
+  document.documentElement.lang=LL;document.title=LL==='uz'?'Darsbox — o‘quv markazlari uchun CRM':'Darsbox — CRM для учебных центров';
+  const d=trialDays(),TC=['#ECE9FF','#E8F7D0','#DCEEFF','#FFE6DF','#FCEFCF','#F3E1FF','#DDF3E6','#E9E6DD'],TF=['#5B3FF0','#4D7A0F','#1A7FE6','#E0472A','#9A6A00','#9B3FD6','#1E8E5A','#141519'];
+  const pl=plans().map(p=>{const hot=p.id==='start';return `<div class="plan ${hot?'hot':''} rv"><div class="nm">${esc(LL==='uz'?({trial:'Sinov',start:'Start',pro:'Pro'}[p.id]||p.name):p.name)}</div>
+    <div class="pr">${p.price?num(p.price):lt('free')}<small>${p.price?lt('perM'):lt('days',{d:p.days})}</small></div>
+    <ul><li>${ic('tick',16)}${p.limit?lt('lim',{n:p.limit}):lt('nolim')}</li><li>${ic('tick',16)}${lt('allF')}</li><li>${ic('tick',16)}${lt('tgF')}</li><li>${ic('tick',16)}${lt('brandF')}</li></ul>
+    <button class="b ${hot?'lime':'ink'}" onclick="goAuth('signup')">${lt('choose')} ${ic('arrow',16)}</button></div>`}).join('');
+  document.getElementById('root').innerHTML=`<div class="lp">${lpHeader()}
+  <section class="hero"><div class="wrap"><div>
+    <span class="kick"><i></i>${lt('kick')}</span>
+    <h1>${lt('h')}</h1><p>${lt('p')}</p>
+    <div class="ctas"><button class="b lime" onclick="goAuth('signup')">${lt('cta',{d})} ${ic('arrow',16)}</button><button class="b ghost" onclick="demoLogin()">${ic('sparkle',16)}${lt('demo')}</button></div>
+    <div class="trust">${lt('trust').map(t=>`<span>${ic('tick',16)}${t}</span>`).join('')}</div></div>
+    <div class="phone"><video id="lpv" src="/media/promo-${LL}.mp4" poster="/media/poster-${LL}.jpg" autoplay muted loop playsinline preload="metadata"></video><button class="snd" id="lps" onclick="lpSound()">${lt('sound')}</button></div>
+  </div></section>
+  <section class="sec"><div class="wrap"><h2 class="rv">${lt('painH')}</h2><p class="lead rv">${lt('painL')}</p>
+    <div class="pains">${lt('pains').map(([a,b])=>`<div class="pain rv"><b>${a}</b><span>${b}</span></div>`).join('')}</div>
+    <div class="answer rv">${markHTML({name:'d'})}${lt('answer')}</div></div></section>
+  <section class="sec" style="padding-top:20px"><div class="wrap"><h2 class="rv">${lt('featH')}</h2><p class="lead rv">${lt('featL')}</p>
+    <div class="feats">${lt('feats').map(([i,a,b],k)=>`<div class="feat rv"><div class="ic" style="background:${TC[k]};color:${TF[k]}">${ic(i,24)}</div><b>${a}</b><span>${b}</span></div>`).join('')}</div></div></section>
+  <section class="sec" style="padding-top:20px"><div class="wrap"><h2 class="rv">${lt('stepsH')}</h2><p class="lead rv"></p>
+    <div class="steps">${lt('steps').map(([a,b])=>`<div class="step rv"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div></section>
+  <section class="sec" id="price" style="padding-top:20px"><div class="wrap"><h2 class="rv">${lt('priceH')}</h2><p class="lead rv">${lt('priceL')}</p><div class="plans">${pl}</div></div></section>
+  <section class="sec" style="padding-top:20px"><div class="wrap"><h2 class="rv">${lt('faqH')}</h2><p class="lead rv"></p>
+    <div class="faq">${lt('faq').map(([q,a],i)=>`<details class="rv" ${i?'':'open'}><summary>${q}</summary><p>${a.split('{d}').join(d)}</p></details>`).join('')}</div></div></section>
+  <section class="final rv"><h2>${lt('finalH',{d})}</h2><p>${lt('finalP')}</p><button class="b lime" onclick="goAuth('signup')">${lt('start')} ${ic('arrow',16)}</button></section>
+  ${lpFooter()}</div>`;
+  lpReveal()}
+function lpSound(){const v=document.getElementById('lpv'),b=document.getElementById('lps');if(!v)return;v.muted=!v.muted;if(!v.muted){v.currentTime=0;v.play()}b.textContent=v.muted?lt('sound'):lt('mute')}
+function lpReveal(){const els=document.querySelectorAll('.rv');if(!('IntersectionObserver' in window))return els.forEach(e=>e.classList.add('in'));
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});els.forEach(e=>io.observe(e))}
+function privacyView(){document.documentElement.lang=LL;document.title=lt('privH')+' — Darsbox';const c=lpContacts()||(SUP.support_name?esc(SUP.support_name):'');
+  document.getElementById('root').innerHTML=`<div class="lp">${lpHeader()}<div class="doc"><h1>${lt('privH')}</h1>
+  ${lt('priv').map(([h,p])=>`<h3>${h}</h3><p>${p.split('{c}').join(c)}</p>`).join('')}
+  <p style="margin-top:34px"><button class="b ink" onclick="goLanding()">${ic('back',16)}${lt('back')}</button></p></div>${lpFooter()}</div>`;window.scrollTo({top:0})}
+
 let authMode='login';
 function authView(mode,notice){
-  authMode=mode;
+  authMode=mode;document.documentElement.lang='ru';document.title='Darsbox — CRM для учебных центров';
+  if(['login','signup','reset'].includes(mode)&&location.hash!=='#'+mode&&!/access_token|error/.test(location.hash))history.replaceState(null,'','#'+mode);
   document.getElementById('root').innerHTML=`<div class="auth">
   <div class="art"><div class="blob" style="width:420px;height:420px;background:var(--lime);opacity:.18;left:-120px;bottom:-160px"></div><div class="blob" style="width:300px;height:300px;background:#7C6CF2;opacity:.35;right:-80px;top:-60px"></div>
     <div class="logo-row">${markHTML({name:'d'})}Darsbox</div>
@@ -862,7 +1050,7 @@ function authView(mode,notice){
     ${mode==='reset'?`<button class="btn ghost sm" style="margin-top:8px" onclick="authView('login')">${ic('back',14)}Назад ко входу</button>`:''}
     <div class="or">или</div>
     <button class="btn block" style="padding:13px" onclick="demoLogin()">${ic('sparkle',16)}Посмотреть демо-центр</button>
-    <a href="#owner" class="btn ghost sm" style="margin-top:14px;color:var(--muted)">${ic('settings',14)}Вход для владельца платформы</a>
+    <button class="btn ghost sm" style="margin-top:14px;color:var(--muted)" onclick="goLanding()">${ic('back',14)}На главную</button>
   </div></div></div>`;
   const form=document.getElementById('af');
   form.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(form));const err=t=>document.getElementById('aerr').textContent=t;
@@ -1009,6 +1197,7 @@ function render(){
 window.addEventListener('hashchange',()=>{
   const toOwner=location.hash.startsWith('#owner');
   if(toOwner!==(mode==='owner'))return boot();
+  if(!me&&mode==='app')return boot(); // signed-out pages: landing, login, privacy
   if(mode==='owner'){if(document.getElementById('onav'))ownerRender();window.scrollTo({top:0});return}
   if(mode==='teacher'){if(document.getElementById('tnav')){teacherRender();window.scrollTo({top:0})}return}
   if(db?.settings?.onboarded&&me&&document.getElementById('nav')){render();window.scrollTo({top:0})}});
