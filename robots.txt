@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://darsbox.vercel.app/sitemap.xml

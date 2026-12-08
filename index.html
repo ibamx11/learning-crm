@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141519">
-<title>Darsbox — CRM для учебных центров</title>
-<meta name="description" content="CRM для учебных центров и курсов в Узбекистане: студенты, группы, оплаты Click/Payme/Uzum, посещаемость, должники и заявки — под вашим логотипом и цветами.">
+<title>Darsbox — CRM для учебных центров и курсов: учёт учеников, оплат и посещаемости</title>
+<meta name="description" content="CRM для учебных центров и курсов в Узбекистане: ученики, группы, оплаты Click/Payme/Uzum, посещаемость, должники и уведомления родителям в Telegram. 14 дней бесплатно.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Darsbox — CRM для учебных центров">
+<meta property="og:title" content="Darsbox — CRM для учебных центров и курсов: учёт учеников, оплат и посещаемости">
 <meta property="og:description" content="Студенты, группы, оплаты, посещаемость и заявки — в одном месте, под вашим брендом.">
 <meta property="og:url" content="https://darsbox.vercel.app/">
 <meta property="og:site_name" content="Darsbox">
@@ -18,6 +18,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://darsbox.vercel.app/media/og.png">
 <link rel="canonical" href="https://darsbox.vercel.app/">
+<link rel="alternate" hreflang="ru" href="https://darsbox.vercel.app/">
+<link rel="alternate" hreflang="uz" href="https://darsbox.vercel.app/?lang=uz">
+<link rel="alternate" hreflang="x-default" href="https://darsbox.vercel.app/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:locale:alternate" content="uz_UZ">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Darsbox">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -596,6 +601,7 @@ input[type=date],input[type=month],input[type=time]{min-height:42px}
   .ring{width:110px;height:110px}.ring svg{width:110px;height:110px}
 }
 </style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Organization","name":"Darsbox","url":"https://darsbox.vercel.app/","logo":"https://darsbox.vercel.app/media/icon-512.png"},{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Darsbox","url":"https://darsbox.vercel.app/","applicationCategory":"BusinessApplication","operatingSystem":"Web, Android, iOS, Windows, macOS","inLanguage":["ru","uz"],"image":"https://darsbox.vercel.app/media/og.png","description":"CRM для учебных центров и курсов: ученики, группы, оплаты, посещаемость, должники и уведомления родителям в Telegram.","featureList":"Оплаты и долги, Посещаемость, Уведомления в Telegram, Сотрудники и права, Заявки, Ваш бренд, Импорт из Excel, Чат команды","offers":[{"@type":"Offer","name":"Пробный","price":"0","priceCurrency":"UZS"},{"@type":"Offer","name":"Старт","price":"199000","priceCurrency":"UZS"},{"@type":"Offer","name":"Про","price":"399000","priceCurrency":"UZS"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Нужна ли карта для пробного периода?","acceptedAnswer":{"@type":"Answer","text":"Нет. 14 дней работаете бесплатно, карта не нужна."}},{"@type":"Question","name":"Как оплатить тариф?","acceptedAnswer":{"@type":"Answer","text":"После регистрации реквизиты для оплаты есть прямо в кабинете. Остались вопросы — позвоните или напишите нам."}},{"@type":"Question","name":"Что будет после пробного периода?","acceptedAnswer":{"@type":"Answer","text":"Все данные сохраняются. Оплатите тариф — и продолжайте с того же места."}},{"@type":"Question","name":"Можно перенести учеников из Excel?","acceptedAnswer":{"@type":"Answer","text":"Да, есть импорт из Excel и CSV."}},{"@type":"Question","name":"Работает ли с телефона?","acceptedAnswer":{"@type":"Answer","text":"Да. Darsbox открывается в браузере на любом телефоне, его можно добавить на главный экран как приложение."}},{"@type":"Question","name":"Безопасны ли данные?","acceptedAnswer":{"@type":"Answer","text":"Каждый центр видит только свои данные, сотрудники — только разрешённые разделы. Соединение защищено (HTTPS)."}}]}]</script>
 </head>
 <body>
 <div id="root"></div>
@@ -931,6 +937,7 @@ const authErr=m=>{m=String(m||'');
   return 'Ошибка: '+m};
 const appUrl=()=>location.origin+location.pathname;
 // ---------- Public landing (RU/UZ) for visitors who are not signed in ----------
+const qLang=new URLSearchParams(location.search).get('lang');if(qLang==='ru'||qLang==='uz')localStorage.setItem('dx_lang',qLang);
 let LL=localStorage.getItem('dx_lang')||(/^uz/i.test(navigator.language||'')?'uz':'ru');
 const LT={
 ru:{login:'Войти',start:'Начать бесплатно',kick:'CRM для учебных центров Узбекистана',
@@ -977,6 +984,12 @@ uz:{login:'Kirish',start:'Bepul boshlash',kick:'O‘zbekistondagi o‘quv markaz
   ['Markaz mas’uliyati','O‘quvchilar va ota-onalar ma’lumotlarini markaz o‘zi kiritadi va ularni qayta ishlashga roziligi bo‘lishi uchun javob beradi.'],
   ['Saqlash va o‘chirish','Ma’lumotlar akkaunt faol ekan saqlanadi. Akkaunt va markazning barcha ma’lumotlarini o‘chirish uchun qo‘llab-quvvatlash xizmatiga murojaat qiling.'],
   ['Kontaktlar','{c}']]}};
+const SEO={ru:{t:'Darsbox — CRM для учебных центров и курсов: учёт учеников, оплат и посещаемости',d:'CRM для учебных центров и курсов в Узбекистане: ученики, группы, оплаты Click/Payme/Uzum, посещаемость, должники и уведомления родителям в Telegram. 14 дней бесплатно.'},uz:{t:'Darsbox — o‘quv markazlari uchun CRM: o‘quvchilar, to‘lovlar va davomat hisobi',d:'O‘zbekistondagi o‘quv markazlari va kurslar uchun CRM: o‘quvchilar, guruhlar, Click/Payme/Uzum to‘lovlari, davomat, qarzdorlar va ota-onalarga Telegram xabarlari. 14 kun bepul.'}};
+function setMeta(sel,attr,val){const e=document.querySelector(sel);if(e)e.setAttribute(attr,val)}
+function applySEO(){const s=SEO[LL]||SEO.ru,u='https://darsbox.vercel.app/'+(LL==='uz'?'?lang=uz':'');document.documentElement.lang=LL;document.title=s.t;
+  setMeta('meta[name=description]','content',s.d);setMeta('meta[property="og:title"]','content',s.t);setMeta('meta[property="og:description"]','content',s.d);
+  setMeta('meta[property="og:url"]','content',u);setMeta('meta[property="og:locale"]','content',LL==='uz'?'uz_UZ':'ru_RU');setMeta('link[rel=canonical]','href',u);
+  if(!location.hash||location.hash==='#'){const q=LL==='uz'?'?lang=uz':'';if(location.search!==q)history.replaceState(null,'',location.pathname+q)}}
 const lt=(k,v={})=>{let s=LT[LL][k];if(typeof s==='string')for(const[a,b]of Object.entries(v))s=s.split('{'+a+'}').join(b);return s};
 const trialDays=()=>(PLANS.find(p=>p.id==='trial')||{days:14}).days;
 function setLang(l){LL=l;localStorage.setItem('dx_lang',l);document.documentElement.lang=l;location.hash==='#privacy'?privacyView():landingView()}
@@ -989,7 +1002,7 @@ function lpFooter(){const c=lpContacts();return `<footer><div class="wrap"><span
 function goLanding(){history.pushState(null,'','#');landingView();window.scrollTo({top:0})}
 function goAuth(m){history.pushState(null,'','#'+m);authView(m);window.scrollTo({top:0})}
 function landingView(){
-  document.documentElement.lang=LL;document.title=LL==='uz'?'Darsbox — o‘quv markazlari uchun CRM':'Darsbox — CRM для учебных центров';
+  applySEO();
   const d=trialDays(),TC=['#ECE9FF','#E8F7D0','#DCEEFF','#FFE6DF','#FCEFCF','#F3E1FF','#DDF3E6','#E9E6DD'],TF=['#5B3FF0','#4D7A0F','#1A7FE6','#E0472A','#9A6A00','#9B3FD6','#1E8E5A','#141519'];
   const pl=plans().map(p=>{const hot=p.id==='start';return `<div class="plan ${hot?'hot':''} rv"><div class="nm">${esc(LL==='uz'?({trial:'Sinov',start:'Start',pro:'Pro'}[p.id]||p.name):p.name)}</div>
     <div class="pr">${p.price?num(p.price):lt('free')}<small>${p.price?lt('perM'):lt('days',{d:p.days})}</small></div>
