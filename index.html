@@ -204,6 +204,8 @@ input[type=date],input[type=month],input[type=time]{min-height:42px}
 .gcard h3{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.02;margin:14px 0 6px;padding-right:70px;overflow-wrap:anywhere}
 .gcard .meta{font-size:13px;font-weight:600;opacity:.75}
 .gcard .foot{margin-top:auto;padding-top:16px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;position:relative}
+.nmd{display:flex;align-items:center;gap:6px}.nmd>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.disc{display:inline-block;flex-shrink:0;background:var(--lime,#D3F36B);color:#141519;font-weight:700;font-size:11.5px;padding:1px 7px;border-radius:6px}
 .gcard .price{font-weight:800;font-size:20px;letter-spacing:-.02em;white-space:nowrap}
 .gcard .price small{font-size:12px;opacity:.6;font-weight:600}
 .gcard .acts{position:absolute;top:16px;right:16px;display:flex;gap:4px;z-index:2}
@@ -724,7 +726,7 @@ function cleanData(d){
   return{
     teachers:arr(d.teachers).map(t=>({id:id(t.id),name:str(t.name),phone:str(t.phone,40),subject:str(t.subject,80),percent:Math.min(100,numv(t.percent))})),
     groups:arr(d.groups).map(g=>({id:id(g.id),name:str(g.name),teacherId:ref(g.teacherId),price:numv(g.price),days:str(g.days,60),time:/^\d{2}:\d{2}$/.test(g.time)?g.time:'09:00',color:Math.floor(numv(g.color))%GCOL.length,cap:Math.max(1,Math.floor(numv(g.cap))||12)})),
-    students:arr(d.students).map(x=>({id:id(x.id),name:str(x.name),phone:str(x.phone,40),parent:str(x.parent,40),groupId:ref(x.groupId),joined:date(x.joined),note:str(x.note,500)})),
+    students:arr(d.students).map(x=>({id:id(x.id),name:str(x.name),phone:str(x.phone,40),parent:str(x.parent,40),groupId:ref(x.groupId),joined:date(x.joined),note:str(x.note,500),discType:x.discType==='sum'?'sum':'pct',disc:x.discType==='sum'?numv(x.disc):Math.min(100,numv(x.disc)),discWhy:str(x.discWhy,80)})),
     payments:arr(d.payments).map(p=>({id:id(p.id),studentId:ref(p.studentId),amount:numv(p.amount),date:date(p.date),method:str(p.method,40)})),
     attendance:Object.fromEntries(Object.entries(att).filter(([k,r])=>/^[A-Za-z0-9_-]{1,40}\|\d{4}-\d{2}-\d{2}$/.test(k)&&r&&typeof r==='object').map(([k,r])=>{const[g,dt]=k.split('|');return[id(g)+'|'+dt,Object.fromEntries(Object.entries(r).filter(([,v])=>v==='p'||v==='a').map(([sid,v])=>[id(sid),v]))]})),
     leads:arr(d.leads).map(l=>({id:id(l.id),name:str(l.name),phone:str(l.phone,40),course:str(l.course,80),source:str(l.source,40),status:['new','contacted','trial','lost'].includes(l.status)?l.status:'new'}))};
@@ -820,7 +822,7 @@ function drawer(title,hint,fields,onSave,values={}){
     else if(f.type==='perms'){const on=Array.isArray(v)?v:[];inp=`<div class="permpick" id="pp_${f.k}">${f.opts.map(([k,l,h])=>`<label><input type="checkbox" name="${f.k}" value="${k}" ${on.includes(k)?'checked':''}><span><b>${l}</b><small>${h}</small></span></label>`).join('')}</div>`}
     else if(f.type==='role')inp=`<input class="input" id="f_${f.k}" name="${f.k}" maxlength="60" list="dl_${f.k}" value="${esc(v)}" ${f.req?'required':''} oninput="rolePreset(this.value)"><datalist id="dl_${f.k}">${STAFF_ROLES.map(([r])=>`<option value="${r}">`).join('')}</datalist>`;
     else if(f.type==='days'){const on=parseDays(v);inp=`<div class="daypick">${WEEK.map(d=>`<label><input type="checkbox" name="${f.k}" value="${d}" ${on.includes(d)?'checked':''}><span>${d}</span></label>`).join('')}</div>`}
-    else inp=`<input class="input" id="f_${f.k}" name="${f.k}" type="${f.type||'text'}" value="${esc(v)}" ${f.req?'required':''} ${f.type==='number'?'min="0" step="any" inputmode="numeric"':''} ${f.type==='tel'?'inputmode="tel"':''}>`;
+    else inp=`<input class="input" id="f_${f.k}" name="${f.k}" type="${f.type||'text'}" value="${esc(v)}" ${f.req?'required':''} ${f.type==='number'?'min="0" step="any" inputmode="numeric"':''} ${f.type==='tel'?'inputmode="tel"':''} ${f.list?`list="dl_${f.k}" maxlength="80"`:''}>${f.list?`<datalist id="dl_${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`;
     return `<div class="field"><label class="l">${f.l}</label>${inp}</div>`}).join('');
   openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="drawer" role="dialog"><button class="btn icon ghost x" onclick="closeLayer()" aria-label="Закрыть">${ic('x')}</button><h2>${title}</h2><div class="hint">${hint||''}</div><form id="df" novalidate>${html}<div class="err" id="ferr" style="color:var(--coral);font-weight:600;font-size:13px"></div><div class="foot"><button type="button" class="btn" onclick="closeLayer()">Отмена</button><button class="btn ink">Сохранить</button></div></form></div>`);
   const form=document.getElementById('df');
@@ -845,9 +847,12 @@ const byId=(a,id)=>db[a].find(x=>x.id===id);
 const groupOf=s=>s&&byId('groups',s.groupId);
 const gColor=g=>GCOL[(g?.color??0)%GCOL.length];
 const paidIn=(sid,m)=>db.payments.filter(p=>p.studentId===sid&&ym(p.date)===m).reduce((a,p)=>a+ +p.amount,0);
-const debtOf=(s,m=ym())=>{const g=groupOf(s);return g?Math.max(0,g.price-paidIn(s.id,m)):0};
+// monthly fee of a student after their discount (percent or fixed sum off the group price)
+const feeOf=s=>{const g=groupOf(s);if(!g)return 0;const d=+s.disc||0;return Math.max(0,Math.round(s.discType==='sum'?g.price-d:g.price*(100-Math.min(100,d))/100))};
+const discLabel=s=>+s.disc>0?(s.discType==='sum'?`−${short(s.disc)}`:`−${s.disc}%`):'';
+const debtOf=(s,m=ym())=>groupOf(s)?Math.max(0,feeOf(s)-paidIn(s.id,m)):0;
 const income=m=>db.payments.filter(p=>ym(p.date)===m).reduce((a,p)=>a+ +p.amount,0);
-const expected=()=>db.students.reduce((a,s)=>a+(groupOf(s)?.price||0),0);
+const expected=()=>db.students.reduce((a,s)=>a+feeOf(s),0);
 function confirmDel(arr,id){
   const x=byId(arr,id);const name=x?.name||(arr==='payments'?`платёж ${fmt(x?.amount)}`:'запись');
   const extra=arr==='students'?' Его платежи тоже будут удалены.':arr==='groups'?' Студенты останутся, но без группы.':arr==='teachers'?' Его группы останутся без учителя.':'';
@@ -1291,12 +1296,12 @@ function convertLead(id){if(!limitOk())return;const l=byId('leads',id);if(!db.gr
 
 // ================= Students =================
 let stQ='',stG='';
-function stStatus(s){const g=groupOf(s),d=debtOf(s);if(!can('payments'))return g?`<span class="chip" style="background:${gColor(g)};color:#141519">${esc(g.name)}</span>`:'<span class="chip c-plain">Без группы</span>';return !g?'<span class="chip c-plain">Без группы</span>':d===0?'<span class="chip c-green"><span class="dot"></span>Оплачено</span>':d<g.price?'<span class="chip c-amber"><span class="dot"></span>Частично</span>':'<span class="chip c-coral"><span class="dot"></span>Не оплачено</span>'}
+function stStatus(s){const g=groupOf(s),d=debtOf(s);if(!can('payments'))return g?`<span class="chip" style="background:${gColor(g)};color:#141519">${esc(g.name)}</span>`:'<span class="chip c-plain">Без группы</span>';return !g?'<span class="chip c-plain">Без группы</span>':feeOf(s)===0?'<span class="chip c-plain">Бесплатно</span>':d===0?'<span class="chip c-green"><span class="dot"></span>Оплачено</span>':d<feeOf(s)?'<span class="chip c-amber"><span class="dot"></span>Частично</span>':'<span class="chip c-coral"><span class="dot"></span>Не оплачено</span>'}
 function stList(){
   const q=stQ.toLowerCase().trim();if(stG&&!byId('groups',stG))stG='';
   const list=db.students.filter(s=>(!q||s.name.toLowerCase().includes(q)||s.phone.replace(/\s/g,'').includes(q.replace(/\s/g,'')))&&(!stG||s.groupId===stG));
   return list.length?`<div class="thead cols-st"><span></span><span>Студент</span><span>Группа</span><span>Оплата</span><span></span></div><div class="list">${list.map(s=>{const g=groupOf(s);
-  return `<div class="item cols-st">${av(s.name,'lg')}<div class="who"><div class="nm">${esc(s.name)}</div><div class="mt">${ic('phone',12)}${esc(s.phone)}${s.parent&&s.parent.replace(/\D/g,'').length>4?` · родитель ${esc(s.parent)}`:''}${s.note?` · ${esc(s.note)}`:''}</div><div class="mobile-only" style="margin-top:6px">${stStatus(s)}</div></div>
+  return `<div class="item cols-st">${av(s.name,'lg')}<div class="who"><div class="nm nmd"><span>${esc(s.name)}</span>${discLabel(s)&&can('payments')?`<span class="disc" title="Скидка${s.discWhy?': '+esc(s.discWhy):''} · платит ${fmt(feeOf(s))}/мес">${discLabel(s)}</span>`:''}</div><div class="mt">${ic('phone',12)}${esc(s.phone)}${s.parent&&s.parent.replace(/\D/g,'').length>4?` · родитель ${esc(s.parent)}`:''}${s.note?` · ${esc(s.note)}`:''}</div><div class="mobile-only" style="margin-top:6px">${stStatus(s)}</div></div>
   <div class="hide-m">${g?`<span class="chip" style="background:${gColor(g)};color:#141519">${esc(g.name)}</span>`:'—'}</div><div class="hide-m">${stStatus(s)}</div>
   <div class="acts">${g&&can('payments')?`<button class="btn sm" onclick="addPayment('${s.id}')">${ic('wallet',14)}<span class="lbl">Оплата</span></button>`:''}${tgOn()?`<button class="btn sm ghost icon ${TGL[s.id]?.length?'tgon':''}" title="${TGL[s.id]?.length?'Родитель в Telegram':'Подключить родителя к Telegram'}" onclick="tgInvite('${s.id}')">${ic('send',15)}</button>`:''}<button class="btn sm ghost icon" title="Изменить" onclick="editStudent('${s.id}')">${ic('edit',15)}</button><button class="btn sm ghost icon danger" title="Удалить" onclick="confirmDel('students','${s.id}')">${ic('trash',15)}</button></div></div>`}).join('')}</div>`
   :db.students.length?emptyState('Никого не нашли','Попробуйте другой запрос'):emptyState('Пока нет студентов','Добавьте первого студента или загрузите всех сразу из Excel — подойдёт выгрузка из другой CRM',`<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" onclick="importStart()">${ic('upload',16)}Импорт из Excel</button><button class="btn ink" onclick="editStudent()">${ic('plus')}Добавить студента</button></div>`);
@@ -1310,7 +1315,11 @@ V.students=()=>{
   <div id="stl">${stList()}</div>`);
 };
 function limitOk(){const p=planOf(me);if(p.limit&&db.students.length>=p.limit){ask('Лимит тарифа',`На тарифе «${esc(p.name)}» можно вести до ${p.limit} студентов. Чтобы добавить больше, перейдите на тариф выше.${supportHTML()}${payInfoHTML()}`,'Понятно',null,false);return false}return true}
-function editStudent(id){if(!id&&!limitOk())return;const s=id?byId('students',id):{};drawer(id?'Студент':'Новый студент',id?'Изменение данных':'Добавьте ученика и сразу запишите в группу',[{k:'name',l:'ФИО',req:1},{k:'phone',l:'Телефон',type:'tel',def:'+998 '},{k:'parent',l:'Телефон родителя',type:'tel',def:'+998 '},{k:'groupId',l:'Группа',type:'select',opts:groupOpts()},{k:'joined',l:'Дата записи',type:'date',def:today()},{k:'note',l:'Заметка',type:'textarea'}],d=>{id?Object.assign(s,d):db.students.push({id:uid(),...d});return id?'Студент обновлён':`${d.name} добавлен(а)`},s)}
+function editStudent(id){if(!id&&!limitOk())return;const s=id?byId('students',id):{};drawer(id?'Студент':'Новый студент',id?'Изменение данных':'Добавьте ученика и сразу запишите в группу',[{k:'name',l:'ФИО',req:1},{k:'phone',l:'Телефон',type:'tel',def:'+998 '},{k:'parent',l:'Телефон родителя',type:'tel',def:'+998 '},{k:'groupId',l:'Группа',type:'select',opts:groupOpts()},{k:'joined',l:'Дата записи',type:'date',def:today()},...(can('payments')?[{k:'discType',l:'Скидка',type:'select',opts:[['pct','В процентах, %'],['sum','Суммой, сум в месяц']]},{k:'disc',l:'Размер скидки (0 — без скидки)',type:'number',def:0},{k:'discWhy',l:'Причина скидки',def:'',list:DISC_WHY}]:[]),{k:'note',l:'Заметка',type:'textarea'}],d=>{
+  if(d.discType==='pct'&&d.disc>100){document.getElementById('ferr').textContent='Скидка не может быть больше 100%';return false}
+  const g=byId('groups',d.groupId);if(d.discType==='sum'&&g&&d.disc>g.price){document.getElementById('ferr').textContent=`Скидка больше цены группы (${fmt(g.price)})`;return false}
+  if(!d.disc)d.discWhy='';id?Object.assign(s,d):db.students.push({id:uid(),...d});return id?'Студент обновлён':`${d.name} добавлен(а)`},s)}
+const DISC_WHY=['Брат/сестра','Отличник','Многодетная семья','Сотрудник','Оплата за несколько месяцев','Акция'];
 
 // ================= Import from Excel / CSV =================
 // Reads .xlsx without any library: an .xlsx file is a zip of XML files, and browsers can inflate zip entries themselves.
@@ -1766,7 +1775,7 @@ function addPayment(sid){
   const withGroup=db.students.filter(s=>groupOf(s));
   if(!withGroup.length){toast(db.students.length?'Сначала запишите студента в группу':'Сначала добавьте студента');return}
   const s=(sid&&byId('students',sid))||withGroup.find(x=>debtOf(x)>0)||withGroup[0];
-  const sug=x=>debtOf(x)||groupOf(x)?.price||0;
+  const sug=x=>debtOf(x)||feeOf(x)||groupOf(x)?.price||0;
   const form=drawer('Оплата',`Выберите студента — сумма подставится по его долгу`,[{k:'studentId',l:'Студент',type:'select',opts:withGroup.map(x=>[x.id,`${x.name}${debtOf(x)?` · долг ${short(debtOf(x))}`:' · оплачено'}`])},{k:'amount',l:'Сумма, сум',type:'number',def:sug(s),min:1},{k:'date',l:'Дата',type:'date',def:today(),req:1},{k:'method',l:'Способ оплаты',type:'select',opts:Object.keys(METH).map(x=>[x,x])}],
     d=>{const pid=uid();db.payments.push({id:pid,...d});setTimeout(()=>tgPayment(pid,d.studentId),80);return `+${fmt(d.amount)} от ${byId('students',d.studentId).name}`},{studentId:s.id});
   form.querySelector('#f_studentId').onchange=e=>{form.querySelector('#f_amount').value=sug(byId('students',e.target.value))};
@@ -1787,7 +1796,7 @@ V.debtors=()=>{
   ${list.length?`<div class="thead cols-d"><span></span><span>Студент</span><span>Группа</span><span>Долг</span><span></span></div><div class="list rise">${list.map(s=>{const g=groupOf(s),d=debtOf(s,m),paid=paidIn(s.id,m);
   return `<div class="item cols-d">${av(s.name,'lg')}<div class="who"><div class="nm">${esc(s.name)}</div><div class="mt">${ic('phone',12)}${esc(s.phone)}</div><div class="mobile-only" style="font-weight:800;color:var(--coral);margin-top:4px">Долг ${fmt(d)}</div></div>
   <div class="hide-m"><span class="chip" style="background:${gColor(g)};color:#141519">${esc(g.name)}</span></div>
-  <div class="hide-m"><div style="font-weight:800;font-size:15px;color:var(--coral);white-space:nowrap">${fmt(d)}</div><div style="height:5px;background:var(--coral-s);border-radius:5px;margin-top:6px;overflow:hidden;width:110px"><div style="height:100%;width:${Math.min(100,paid/g.price*100)}%;background:var(--green)"></div></div></div>
+  <div class="hide-m"><div style="font-weight:800;font-size:15px;color:var(--coral);white-space:nowrap">${fmt(d)}</div><div style="height:5px;background:var(--coral-s);border-radius:5px;margin-top:6px;overflow:hidden;width:110px"><div style="height:100%;width:${Math.min(100,paid/Math.max(1,feeOf(s))*100)}%;background:var(--green)"></div></div></div>
   <div class="acts"><button class="btn sm lime" onclick="addPayment('${s.id}')">${ic('wallet',14)}Принять</button></div></div>`}).join('')}</div>`:emptyState('Все оплатили!','В этом месяце долгов нет')}`);
 };
 function copyReminders(){const m=ym();const txt=db.students.filter(s=>debtOf(s,m)>0).map(s=>`${s.name} (${s.phone})\nАссалому алайкум! Напоминаем об оплате за курс «${groupOf(s).name}» — ${fmt(debtOf(s,m))}. ${db.settings.name}`).join('\n\n');

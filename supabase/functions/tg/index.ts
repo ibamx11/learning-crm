@@ -289,7 +289,10 @@ Deno.serve(async (req) => {
       const g = gOf(s?.groupId);
       if (!g || !(+g.price > 0)) return null;
       const paid = payments.filter((p) => p?.studentId === s.id && String(p.date).slice(0, 7) === month).reduce((a, p) => a + (+p.amount || 0), 0);
-      const debt = Math.max(0, +g.price - paid);
+      // the student's own monthly fee after their discount (percent or fixed sum), same rule as feeOf() in index.html
+      const disc = Math.max(0, +s.disc || 0);
+      const fee = Math.max(0, Math.round(s.discType === "sum" ? +g.price - disc : +g.price * (100 - Math.min(100, disc)) / 100));
+      const debt = Math.max(0, fee - paid);
       if (!debt) return null;
       const n = esc(s.name), gn = esc(g.name), amt = money(debt);
       const text = `🔔 <b>${cn}</b>\n${n}: «${gn}» kursi uchun ${UZ_M[mi]} oyi to'lovidan ${amt} so'm qoldi.\n` +
