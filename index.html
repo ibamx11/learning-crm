@@ -246,7 +246,7 @@ input[type=date],input[type=month],input[type=time]{min-height:42px}
 .ts-wrap{padding:0;overflow-x:auto}.ts{border-collapse:collapse;width:100%;font-size:14px}.ts th,.ts td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 .ts thead th{background:var(--paper);font-weight:600;vertical-align:bottom}.ts .nm{position:sticky;left:0;background:var(--surface);z-index:1;min-width:180px}.ts thead .nm{background:var(--paper)}.ts td.nm{display:flex;align-items:center;gap:10px;font-weight:600}
 .ts tfoot td{font-weight:700;background:var(--paper)}.ts tfoot .nm{background:var(--paper)}.ts .chip{font-size:11.5px;padding:2px 7px}.ts-h{background:none;border:0;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit}.ts-h b{display:block;text-decoration:underline dotted;text-underline-offset:3px}.ts-h small{color:var(--muted);font-size:12px}
-.ts-none{color:var(--muted)}.ts-hint{color:var(--muted);font-size:13px;margin-top:10px}.ts-list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin-top:4px}
+.ts-none{color:var(--muted)}.ts-tg{display:flex;gap:10px;align-items:center;margin:12px 0 2px;font-weight:600;font-size:14px;cursor:pointer}.ts-tg input{width:18px;height:18px;accent-color:var(--ink)}.ts-tg span{display:flex;align-items:center;gap:6px}.ts-hint{color:var(--muted);font-size:13px;margin-top:10px}.ts-list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin-top:4px}
 .ts-in{display:grid;grid-template-columns:auto 1fr 84px 62px;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.ts-in span{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ts-in .input{padding:9px 10px;text-align:center}.ts-in em{font-style:normal;text-align:right}
 .att-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .att{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:16px;cursor:pointer;transition:transform .2s var(--ease),background .2s;user-select:none;display:flex;flex-direction:column;gap:12px;text-align:left;font:inherit;color:inherit}
@@ -1459,13 +1459,13 @@ async function callTg(body){
   if(mode==='app'&&isImp())body.center_id=me.centerId;
   const{data,error}=await sb.functions.invoke('tg',{body});
   if(error){let code='';try{code=(await error.context.json()).error}catch{}
-    throw new Error({BOT_OFF:'Telegram-бот ещё не подключён владельцем платформы',CENTER_INACTIVE:'Подписка центра не активна',OLD_DAY:'Сообщать родителям можно только за сегодня и вчера',
+    throw new Error({BOT_OFF:'Telegram-бот ещё не подключён владельцем платформы',CENTER_INACTIVE:'Подписка центра не активна',OLD_DAY:'Сообщать родителям можно только за сегодня и вчера',OLD_TEST:'Результаты теста можно отправить родителям в течение месяца после даты теста',NO_TEST:'Тест ещё не сохранился — попробуйте через пару секунд',
       UNAUTHORIZED:'Сессия закончилась — войдите снова',NO_PAYMENT:'Платёж ещё не сохранился — попробуйте через пару секунд',BAD_TOKEN:'Неверный токен — скопируйте его из @BotFather целиком',
       WEBHOOK_FAILED:'Telegram не принял настройку бота — попробуйте ещё раз',FORBIDDEN:'Нет доступа',NO_GROUP:'Группа ещё не сохранилась — попробуйте через пару секунд',NO_LINK:'Родитель ещё не подключён к Telegram — администратор может отправить ему ссылку',SAVE_FAILED:'Не удалось сохранить сообщение'}[code]||'Не получилось — проверьте интернет и попробуйте ещё раз')}
   return data}
 const tgResult=r=>[r.sent?`отправлено: ${r.sent}`:'',r.noLink?`без Telegram: ${r.noLink}`:'',r.already?`уже сообщали: ${r.already}`:''].filter(Boolean).join(' · ')||'некому отправлять';
 function copyText(t,msg){const done=()=>toast(msg);navigator.clipboard?.writeText?navigator.clipboard.writeText(t).then(done,()=>fallbackCopy(t,done)):fallbackCopy(t,done)}
-const tgInviteText=(name,link)=>`Assalomu alaykum! ${db.settings.name}: ${name} haqidagi xabarlarni (davomat, to'lovlar) Telegramda olish uchun havolani oching va «Start» tugmasini bosing:\n${link}\n\nЗдравствуйте! Чтобы получать в Telegram сообщения о ${name} (пропуски, оплаты), откройте ссылку и нажмите «Start»:\n${link}`;
+const tgInviteText=(name,link)=>`Assalomu alaykum! ${db.settings.name}: ${name} haqidagi xabarlarni (davomat, to'lovlar, test natijalari) Telegramda olish uchun havolani oching va «Start» tugmasini bosing:\n${link}\n\nЗдравствуйте! Чтобы получать в Telegram сообщения о ${name} (пропуски, оплаты, результаты тестов), откройте ссылку и нажмите «Start»:\n${link}`;
 async function tgInvite(sid){
   const s=byId('students',sid);if(!s)return;
   await flush();
@@ -1811,6 +1811,7 @@ function editTest(id){
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="field"><label class="l">Дата</label><input class="input" type="date" name="day" value="${t?t.day:d}" max="${addDays(d,60)}" required></div>
   <div class="field"><label class="l">Максимум баллов</label><input class="input" type="number" name="max" min="1" max="10000" step="any" inputmode="decimal" value="${t?t.max:100}" required oninput="tsLive()"></div></div>
   <div class="ts-list">${st.map(x=>`<label class="ts-in">${av(x.name)}<span>${esc(x.name)}</span><input class="input" type="number" name="s_${x.id}" min="0" step="any" inputmode="decimal" placeholder="—" value="${t&&t.scores[x.id]!==undefined?esc(t.scores[x.id]):''}" oninput="tsLive()"><em data-p="${x.id}"></em></label>`).join('')||'<p style="color:var(--muted)">В группе нет студентов</p>'}</div>
+  ${tgOn()?`<label class="ts-tg"><input type="checkbox" name="tg" checked><span>${ic('send',15)} Отправить результаты родителям в Telegram</span></label>`:''}
   <div class="err" id="ferr" style="color:var(--coral);font-weight:600;font-size:13px"></div>
   <div class="foot">${t?`<button type="button" class="btn icon danger" style="flex:0 0 52px" aria-label="Удалить тест" onclick="delTest('${t.id}')">${ic('trash',16)}</button>`:''}<button type="button" class="btn" onclick="closeLayer()">Отмена</button><button class="btn ink">Сохранить</button></div></form></div>`);
   const f=document.getElementById('tf');tsLive();
@@ -1822,7 +1823,10 @@ function editTest(id){
     const row={id:t?t.id:uid(),groupId:gid,day,title:ttl,max,scores},btn=f.querySelector('.foot .ink');btn.disabled=true;
     if(attLive()){const{error}=await sb.from('tests').upsert({center_id:attCenter(),id:row.id,group_id:gid,day,title:ttl,max_score:max,scores},{onConflict:'center_id,id'});
       btn.disabled=false;if(error)return err(attErr(error).replace('отметку','тесты'))}
-    TESTS=TESTS.filter(x=>x.id!==row.id).concat(row);tsG=gid;closeLayer();render();toast(`Сохранено: ${Object.keys(scores).length} из ${st.length} результатов`)}}
+    const sendTg=fd.get('tg')&&attLive()&&Object.keys(scores).length;
+    TESTS=TESTS.filter(x=>x.id!==row.id).concat(row);tsG=gid;closeLayer();render();toast(`Сохранено: ${Object.keys(scores).length} из ${st.length} результатов`);
+    if(sendTg)tgTest(row.id)}}
+async function tgTest(id){try{const r=await callTg({action:'test',test_id:id});toast('Telegram: '+tgResult(r))}catch(e){toast(e.message)}}
 function tsLive(){const f=document.getElementById('tf');if(!f)return;const max=+f.max.value||0;
   f.querySelectorAll('[data-p]').forEach(el=>{const v=f.querySelector(`[name="s_${el.dataset.p}"]`).value.trim().replace(',','.');
     el.innerHTML=v===''||!max?'':(+v>max?'<span class="chip c-coral">&gt; макс</span>':tsChip(Math.round(+v/max*100)))})}

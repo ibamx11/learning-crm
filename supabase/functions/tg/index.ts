@@ -82,9 +82,9 @@ async function onUpdate(token: string, u: any) {
   if (!chatId || m.chat.type !== "private" || typeof m.text !== "string") return;
   const text = m.text.trim();
   const help =
-    "Bu bot o'quv markazidan farzandingiz haqida xabarlar yuboradi: darsga kelmasa, to'lov qabul qilinganda va to'lov eslatmalari.\n" +
+    "Bu bot o'quv markazidan farzandingiz haqida xabarlar yuboradi: darsga kelmasa, to'lov qabul qilinganda, test natijalari va to'lov eslatmalari.\n" +
     "Ulanish uchun markaz bergan havolani oching.\n\n" +
-    "Бот присылает сообщения от учебного центра: пропуски занятий, оплаты и напоминания. " +
+    "Бот присылает сообщения от учебного центра: пропуски занятий, оплаты, результаты тестов и напоминания. " +
     "Чтобы подключиться, откройте ссылку, которую дал центр.\n\n/stop — отписаться / отключиться";
 
   const start = text.match(/^\/start(?:@\w+)?(?:\s+([a-f0-9]{32}))?$/i);
@@ -103,8 +103,8 @@ async function onUpdate(token: string, u: any) {
       { onConflict: "center_id,student_id,chat_id" });
     return send(token, chatId,
       `✅ <b>${esc(c.name)}</b>\n${esc(st.name)} haqidagi xabarlarga ulandingiz.\n` +
-      `Вы подключены к сообщениям о ${esc(st.name)}.\n\nDarsga kelmasa, to'lov qabul qilinsa yoki to'lov vaqti kelsa — shu yerga yozamiz.\n` +
-      `Сюда придут: пропуски, оплаты и напоминания об оплате.\n\n` +
+      `Вы подключены к сообщениям о ${esc(st.name)}.\n\nDarsga kelmasa, to'lov qabul qilinsa, test natijalari chiqsa yoki to'lov vaqti kelsa — shu yerga yozamiz.\n` +
+      `Сюда придут: пропуски, оплаты, результаты тестов и напоминания об оплате.\n\n` +
       `Savolingiz bo'lsa — shu yerga yozing, markaz javob beradi.\nЕсть вопрос — напишите сюда, центр ответит.\n\n/stop — o'chirish / отключить`);
   }
   if (/^\/stop(?:@\w+)?$/i.test(text)) {
@@ -265,6 +265,28 @@ Deno.serve(async (req) => {
       return { sid: s.id, ref: `${groupId}|${day}|${r.status}`, text };
     }).filter(Boolean) as any[];
     return out(await deliver(sec.tg_token, center.id, items, "att"));
+  }
+
+  // Test results: each linked parent gets their child's score; a corrected score is sent again, an unchanged one is not
+  if (action === "test") {
+    if (staff && !perms.includes("attendance")) return out({ error: "FORBIDDEN" }, 403);
+    const testId = String(body.test_id ?? "");
+    if (!ID.test(testId)) return out({ error: "BAD_INPUT" }, 400);
+    const { data: t } = await admin.from("tests").select("group_id, day, title, max_score, scores").eq("center_id", center.id).eq("id", testId).maybeSingle();
+    if (!t) return out({ error: "NO_TEST" }, 404);
+    if (String(t.day) < tashkentDay(-31)) return out({ error: "OLD_TEST" }, 400);
+    const g = gOf(t.group_id);
+    if (!g) return out({ error: "NO_GROUP" }, 404);
+    if (teacherId !== null && g.teacherId !== teacherId) return out({ error: "FORBIDDEN" }, 403);
+    const max = +t.max_score || 0, sc = t.scores && typeof t.scores === "object" ? t.scores : {};
+    const fmt = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
+    const items = students.filter((x) => x?.groupId === t.group_id && sc[x.id] !== undefined && sc[x.id] !== null && Number.isFinite(+sc[x.id])).map((x) => {
+      const v = +sc[x.id], p = max ? Math.round(v / max * 100) : 0, n = esc(x.name), tt = esc(t.title), gn = esc(g.name), d = dmy(String(t.day));
+      const text = `📝 <b>${cn}</b>\n${n}: «${tt}» — ${fmt(v)} / ${fmt(max)} ball (${p}%), ${gn}, ${d}.\n` +
+        `${n}: «${tt}» — ${fmt(v)} из ${fmt(max)} баллов (${p}%), ${gn}, ${d}.`;
+      return { sid: x.id, ref: `${testId}|${v}|${max}`, text };
+    });
+    return out(await deliver(sec.tg_token, center.id, items, "test"));
   }
 
   if (teacherId !== null) return out({ error: "FORBIDDEN" }, 403);
