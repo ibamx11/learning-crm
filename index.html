@@ -243,6 +243,11 @@ input[type=date],input[type=month],input[type=time]{min-height:42px}
 .kcard select{padding:5px 8px;font-size:12px;border-radius:9px}
 
 /* ---------- Attendance ---------- */
+.ts-wrap{padding:0;overflow-x:auto}.ts{border-collapse:collapse;width:100%;font-size:14px}.ts th,.ts td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.ts thead th{background:var(--paper);font-weight:600;vertical-align:bottom}.ts .nm{position:sticky;left:0;background:var(--surface);z-index:1;min-width:180px}.ts thead .nm{background:var(--paper)}.ts td.nm{display:flex;align-items:center;gap:10px;font-weight:600}
+.ts tfoot td{font-weight:700;background:var(--paper)}.ts tfoot .nm{background:var(--paper)}.ts .chip{font-size:11.5px;padding:2px 7px}.ts-h{background:none;border:0;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit}.ts-h b{display:block;text-decoration:underline dotted;text-underline-offset:3px}.ts-h small{color:var(--muted);font-size:12px}
+.ts-none{color:var(--muted)}.ts-hint{color:var(--muted);font-size:13px;margin-top:10px}.ts-list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin-top:4px}
+.ts-in{display:grid;grid-template-columns:auto 1fr 84px 62px;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.ts-in span{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ts-in .input{padding:9px 10px;text-align:center}.ts-in em{font-style:normal;text-align:right}
 .att-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .att{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:16px;cursor:pointer;transition:transform .2s var(--ease),background .2s;user-select:none;display:flex;flex-direction:column;gap:12px;text-align:left;font:inherit;color:inherit}
 .att{cursor:default}
@@ -712,12 +717,12 @@ const fmtDate=d=>d?d.split('-').reverse().join('.'):'—';
 const unlimited=a=>a.paidUntil>='2090';
 let mode='app',me=null,db=null;
 // ---- staff and permissions: the owner opens sections to each person; the server enforces the same list ----
-const STAFF_PERMS=[['leads','Заявки','Новые обращения и пробные уроки'],['students','Студенты','Добавлять, менять и удалять студентов'],['groups','Группы','Расписание, цены и состав групп'],['teachers','Учителя','Список учителей и их ставки'],['attendance','Посещаемость','Отмечать уроки во всех группах'],['payments','Платежи и должники','Принимать оплату, видеть долги, напоминать'],['reports','Выручка и отчёты','Доход центра на главной странице'],['chat','Чат команды','Общий чат и личный чат с руководителем'],['parents','Переписка с родителями','Читать и отвечать родителям в Telegram']];
+const STAFF_PERMS=[['leads','Заявки','Новые обращения и пробные уроки'],['students','Студенты','Добавлять, менять и удалять студентов'],['groups','Группы','Расписание, цены и состав групп'],['teachers','Учителя','Список учителей и их ставки'],['attendance','Посещаемость и тесты','Отмечать уроки и вносить баллы тестов во всех группах'],['payments','Платежи и должники','Принимать оплату, видеть долги, напоминать'],['reports','Выручка и отчёты','Доход центра на главной странице'],['chat','Чат команды','Общий чат и личный чат с руководителем'],['parents','Переписка с родителями','Читать и отвечать родителям в Telegram']];
 const TEACHER_PERMS=[['parents','Переписка с родителями','Отвечать родителям своих учеников в Telegram'],['phones','Телефоны студентов','Видеть номера студентов своих групп']];
 const STAFF_ROLES=[['Менеджер',['leads','students','groups','attendance','chat','parents']],['Администратор',['leads','students','groups','teachers','attendance','payments','chat','parents']],['Бухгалтер',['payments','reports','chat']],['Ресепшн',['leads','students','attendance','chat']],['Методист',['groups','teachers','attendance','chat']]];
 const isStaff=()=>!!me?.staff;
 const can=k=>!me?.staff||me.staff.perms.includes(k);
-const ROUTE_PERM={leads:'leads',students:'students',groups:'groups',teachers:'teachers',attendance:'attendance',payments:'payments',debtors:'payments'};
+const ROUTE_PERM={leads:'leads',students:'students',groups:'groups',teachers:'teachers',attendance:'attendance',tests:'attendance',payments:'payments',debtors:'payments'};
 const routeOk=k=>k==='settings'||k==='staff'?!isStaff():k==='chat'?can('chat')||can('parents'):!ROUTE_PERM[k]||can(ROUTE_PERM[k]);
 const emptyData=()=>({teachers:[],groups:[],students:[],payments:[],attendance:{},leads:[],settings:{name:'',tagline:'',logo:'',color:BRAND[0],onboarded:false}});
 const dataOf=d=>{const{settings,...rest}=d;return rest};
@@ -937,7 +942,7 @@ async function staffBoot(sc,session,seq){
   applyBrand(db.settings);
   if(c.status!=='active'||daysLeft(me)<0)return lockScreen('Кабинет центра недоступен',`Доступ к «${esc(db.settings.name)}» сейчас закрыт. Обратитесь к руководителю центра.`);
   ATT={};LES={};MEMBERS={};STAFF=[];TPERM={};
-  try{await Promise.all([can('attendance')?loadAtt(me.centerId):null,can('students')||can('parents')?loadTgLinks():null]);if(seq!==bootSeq)return}
+  TESTS=[];try{await Promise.all([can('attendance')?loadAtt(me.centerId):null,can('attendance')?loadTests(me.centerId).catch(()=>{}):null,can('students')||can('parents')?loadTgLinks():null]);if(seq!==bootSeq)return}
   catch{toast('Часть данных не загрузилась — проверьте интернет')}
   if(/access_token=/.test(location.hash))history.replaceState(null,'',location.pathname+'#dashboard');
   shell();render();if(can('chat')||can('parents'))chatStart().then(()=>{chatNavBadge();if(cur()==='chat')render()});
@@ -1107,7 +1112,7 @@ function demoLogin(){
   // In-memory sandbox: nothing is sent to the server
   mode='app';sessionStorage.removeItem(IMP);
   me={id:'demo',centerId:null,email:'demo',name:'Демо-администратор',plan:'pro',paidUntil:'2099-12-31',status:'active'};
-  const sd=seed();db={...cleanData(sd),settings:{...sd.settings,onboarded:true}};ATT={};LES={};MEMBERS={};STAFF=[];TPERM={};
+  const sd=seed();db={...cleanData(sd),settings:{...sd.settings,onboarded:true}};ATT={};LES={};MEMBERS={};STAFF=[];TPERM={};TESTS=demoTests();
   applyBrand(db.settings);location.hash='dashboard';shell();render();
   toast('Это демо: изменения не сохраняются');
 }
@@ -1179,7 +1184,7 @@ async function wizNext(){
 }
 
 // ================= App shell =================
-const ROUTES=[['dashboard','home','Обзор'],['chat','send','Чат'],['leads','target','Заявки'],['students','cap','Студенты'],['groups','layers','Группы'],['teachers','briefcase','Учителя'],['attendance','check','Посещаемость'],['payments','wallet','Платежи'],['debtors','alert','Должники'],['staff','users','Сотрудники'],['settings','settings','Настройки']];
+const ROUTES=[['dashboard','home','Обзор'],['chat','send','Чат'],['leads','target','Заявки'],['students','cap','Студенты'],['groups','layers','Группы'],['teachers','briefcase','Учителя'],['attendance','check','Посещаемость'],['tests','file','Тесты'],['payments','wallet','Платежи'],['debtors','alert','Должники'],['staff','users','Сотрудники'],['settings','settings','Настройки']];
 function shell(){
   const s=db.settings;
   document.getElementById('root').innerHTML=`<div class="app" id="app">
@@ -1766,6 +1771,69 @@ V.attendance=()=>{
   if(!db.groups.length)return $v(`${head('Посещаемость','Отмечайте, кто пришёл на занятие')}${emptyState('Нет групп','Сначала создайте группу',`<a class="btn ink" href="#groups">К группам</a>`)}`);
   $v(`${head('Посещаемость','Для каждого студента: пришёл, опоздал или нет. Учителя отмечают свои группы сами')}${attHTML()}`)};
 
+// ================= Tests (monthly group tests and scores) =================
+// Stored in the `tests` table (not the center document), with the same access rules as attendance:
+// the owner, staff with the attendance right, and the teacher of the group can read and write.
+let TESTS=[],tsG='';
+const tsPct=(t,sid)=>{const v=t.scores?.[sid];return v===undefined||v===null||v===''?null:Math.round(+v/t.max*100)};
+const tsChip=p=>p===null?'<span class="ts-none">—</span>':`<span class="chip ${p>=80?'c-green':p>=50?'c-amber':'c-coral'}">${p}%</span>`;
+const tsRow=r=>({id:String(r.id),groupId:String(r.group_id),day:String(r.day),title:String(r.title||''),max:+r.max_score||100,scores:r.scores&&typeof r.scores==='object'?r.scores:{}});
+async function loadTests(cid){
+  const{data,error}=await sb.from('tests').select('id,group_id,day,title,max_score,scores').eq('center_id',cid).gte('day',addDays(today(),-400)).order('day').limit(3000);
+  if(error)throw error;TESTS=(data||[]).map(tsRow)}
+function demoTests(){ // a few months of results so the demo shows the table filled in
+  const out=[];const d=new Date();
+  for(const g of db.groups)for(let m=3;m>=1;m--){const dt=new Date(d.getFullYear(),d.getMonth()-m+1,Math.min(25,d.getDate()));if(dt>d)continue;
+    const sc={};db.students.filter(s=>s.groupId===g.id).forEach((s,i)=>{if((i+m)%7)sc[s.id]=Math.min(100,45+((i*17+m*23+g.id.length*7)%55))});
+    out.push({id:uid(),groupId:g.id,day:iso(dt),title:`Тест за ${MONTHS[dt.getMonth()]}`,max:100,scores:sc})}
+  return out}
+function testsHTML(){
+  const groups=attGroups();if(!groups.some(g=>g.id===tsG))tsG=groups[0].id;
+  const g=groups.find(x=>x.id===tsG),st=attStudents().filter(x=>x.groupId===tsG).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+  const list=TESTS.filter(t=>t.groupId===tsG).sort((a,b)=>a.day.localeCompare(b.day)).slice(-8);
+  const avg=x=>{const ps=list.map(t=>tsPct(t,x.id)).filter(p=>p!==null);return ps.length?Math.round(ps.reduce((a,b)=>a+b,0)/ps.length):null};
+  const tAvg=t=>{const ps=st.map(x=>tsPct(t,x.id)).filter(p=>p!==null);return ps.length?Math.round(ps.reduce((a,b)=>a+b,0)/ps.length):null};
+  const dmy=d=>`${+d.slice(8)} ${MON[+d.slice(5,7)-1]}`;
+  return `<div class="toolbar">${groups.length>1?`<div class="seg">${groups.map(x=>`<button class="${x.id===tsG?'on':''}" onclick="tsG='${x.id}';render()">${esc(x.name)}</button>`).join('')}</div>`:''}<div class="spacer" style="flex:1"></div><button class="btn ink" onclick="editTest()">${ic('plus')}Новый тест</button></div>
+  ${!st.length?emptyState('В группе нет студентов','Добавьте студентов в группу, чтобы вносить результаты'):!list.length?emptyState('Тестов пока нет',`Создайте первый тест для группы «${esc(g.name)}» — например, ежемесячный — и внесите баллы студентов`,`<button class="btn ink" onclick="editTest()">${ic('plus')}Новый тест</button>`):
+  `<div class="card ts-wrap rise"><table class="ts"><thead><tr><th class="nm">Студент</th>${list.map(t=>`<th><button class="ts-h" onclick="editTest('${t.id}')" title="Открыть и изменить баллы"><b>${esc(t.title)}</b><small>${dmy(t.day)} · из ${num(t.max)}</small></button></th>`).join('')}<th>Средний</th></tr></thead>
+  <tbody>${st.map(x=>`<tr><td class="nm">${av(x.name)}<span>${esc(x.name)}</span></td>${list.map(t=>{const v=t.scores[x.id],p=tsPct(t,x.id);return `<td>${p===null?'<span class="ts-none">—</span>':`<b>${num(+v)}</b> ${tsChip(p)}`}</td>`}).join('')}<td>${tsChip(avg(x))}</td></tr>`).join('')}</tbody>
+  <tfoot><tr><td class="nm">Средний по группе</td>${list.map(t=>`<td>${tsChip(tAvg(t))}</td>`).join('')}<td></td></tr></tfoot></table></div>
+  <p class="ts-hint">Нажмите на название теста, чтобы изменить баллы. Цвет: зелёный — от 80%, жёлтый — от 50%, красный — ниже 50%.</p>`}`}
+function editTest(id){
+  const t=id?TESTS.find(x=>x.id===id):null,gid=t?t.groupId:tsG,g=attGroups().find(x=>x.id===gid);if(!g)return;
+  const st=attStudents().filter(x=>x.groupId===gid).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+  const d=today(),title=t?t.title:`Тест за ${MONTHS[+d.slice(5,7)-1]}`;
+  openLayer(`<div class="scrim" onclick="closeLayer()"></div><div class="drawer" role="dialog"><button class="btn icon ghost x" onclick="closeLayer()" aria-label="Закрыть">${ic('x')}</button>
+  <h2>${t?'Результаты теста':'Новый тест'}</h2><div class="hint">Группа «${esc(g.name)}» · ${st.length} ${pl(st.length,['студент','студента','студентов'])}. Пустое поле — студент не писал тест.</div>
+  <form id="tf" novalidate style="display:flex;flex-direction:column;flex:1;min-height:0">
+  <div class="field"><label class="l">Название</label><input class="input" name="title" maxlength="80" value="${esc(title)}" required></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="field"><label class="l">Дата</label><input class="input" type="date" name="day" value="${t?t.day:d}" max="${addDays(d,60)}" required></div>
+  <div class="field"><label class="l">Максимум баллов</label><input class="input" type="number" name="max" min="1" max="10000" step="any" inputmode="decimal" value="${t?t.max:100}" required oninput="tsLive()"></div></div>
+  <div class="ts-list">${st.map(x=>`<label class="ts-in">${av(x.name)}<span>${esc(x.name)}</span><input class="input" type="number" name="s_${x.id}" min="0" step="any" inputmode="decimal" placeholder="—" value="${t&&t.scores[x.id]!==undefined?esc(t.scores[x.id]):''}" oninput="tsLive()"><em data-p="${x.id}"></em></label>`).join('')||'<p style="color:var(--muted)">В группе нет студентов</p>'}</div>
+  <div class="err" id="ferr" style="color:var(--coral);font-weight:600;font-size:13px"></div>
+  <div class="foot">${t?`<button type="button" class="btn icon danger" style="flex:0 0 52px" aria-label="Удалить тест" onclick="delTest('${t.id}')">${ic('trash',16)}</button>`:''}<button type="button" class="btn" onclick="closeLayer()">Отмена</button><button class="btn ink">Сохранить</button></div></form></div>`);
+  const f=document.getElementById('tf');tsLive();
+  f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f),err=m=>document.getElementById('ferr').textContent=m;
+    const ttl=String(fd.get('title')||'').trim(),day=String(fd.get('day')||''),max=+fd.get('max');
+    if(!ttl)return err('Введите название теста');if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return err('Укажите дату');if(!(max>0&&max<=10000))return err('Максимум баллов — от 1 до 10 000');
+    const scores={};for(const x of st){const v=String(fd.get('s_'+x.id)??'').trim().replace(',','.');if(v==='')continue;const n=+v;
+      if(!Number.isFinite(n)||n<0)return err(`Неверный балл у ${x.name}`);if(n>max)return err(`У ${x.name} балл больше максимума (${num(max)})`);scores[x.id]=n}
+    const row={id:t?t.id:uid(),groupId:gid,day,title:ttl,max,scores},btn=f.querySelector('.foot .ink');btn.disabled=true;
+    if(attLive()){const{error}=await sb.from('tests').upsert({center_id:attCenter(),id:row.id,group_id:gid,day,title:ttl,max_score:max,scores},{onConflict:'center_id,id'});
+      btn.disabled=false;if(error)return err(attErr(error).replace('отметку','тесты'))}
+    TESTS=TESTS.filter(x=>x.id!==row.id).concat(row);tsG=gid;closeLayer();render();toast(`Сохранено: ${Object.keys(scores).length} из ${st.length} результатов`)}}
+function tsLive(){const f=document.getElementById('tf');if(!f)return;const max=+f.max.value||0;
+  f.querySelectorAll('[data-p]').forEach(el=>{const v=f.querySelector(`[name="s_${el.dataset.p}"]`).value.trim().replace(',','.');
+    el.innerHTML=v===''||!max?'':(+v>max?'<span class="chip c-coral">&gt; макс</span>':tsChip(Math.round(+v/max*100)))})}
+function delTest(id){const t=TESTS.find(x=>x.id===id);if(!t)return;
+  ask('Удалить тест?',`«${esc(t.title)}» и все его баллы будут удалены.`,'Удалить',async()=>{
+    if(attLive()){const{error}=await sb.from('tests').delete().match({center_id:attCenter(),id});if(error)return toast(attErr(error).replace('отметку','тесты'))}
+    TESTS=TESTS.filter(x=>x.id!==id);closeLayer();render();toast('Тест удалён')})}
+V.tests=()=>{
+  if(!db.groups.length)return $v(`${head('Тесты','Ежемесячные тесты и баллы студентов')}${emptyState('Нет групп','Сначала создайте группу',`<a class="btn ink" href="#groups">К группам</a>`)}`);
+  $v(`${head('Тесты','Ежемесячные тесты по группам: баллы, проценты и средний результат. Учителя вносят баллы своих групп сами')}${testsHTML()}`)};
+
 // ================= Payments =================
 let payM=ym();
 const METH={'Наличные':'#E8DCC4','Click':'#A9D4FF','Payme':'#9FE0C9','Uzum':'#C9BFFF','Перевод на карту':'#FFD66B'};
@@ -1850,7 +1918,7 @@ function importData(f){f&&f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.
 
 // ================= Teacher app =================
 let T=null;
-const TROUTES=[['lesson','check','Отметить урок'],['mygroups','layers','Мои группы'],['chat','send','Чат']];
+const TROUTES=[['lesson','check','Отметить урок'],['tests','file','Тесты'],['mygroups','layers','Мои группы'],['chat','send','Чат']];
 const tcur=()=>{const h=location.hash.slice(1);return TROUTES.some(r=>r[0]===h)?h:'lesson'};
 async function teacherBoot(tc,session){
   const cd=cleanData({groups:tc.groups,students:tc.students});
@@ -1860,7 +1928,7 @@ async function teacherBoot(tc,session){
   applyBrand(T.center);
   if(T.center.status!=='active'||String(T.center.paid_until)<today())
     return lockScreen('Кабинет центра недоступен',`Доступ к «${esc(T.center.name)}» сейчас закрыт. Обратитесь к администратору центра.`);
-  ATT={};LES={};try{await Promise.all([loadAtt(T.center.id),loadSupport()])}catch{return lockScreen('Нет связи с сервером','Не удалось загрузить посещаемость. Проверьте интернет.',true)}
+  ATT={};LES={};TESTS=[];try{await Promise.all([loadAtt(T.center.id),loadTests(T.center.id).catch(()=>{}),loadSupport()])}catch{return lockScreen('Нет связи с сервером','Не удалось загрузить посещаемость. Проверьте интернет.',true)}
   if(!TROUTES.some(r=>'#'+r[0]===location.hash))history.replaceState(null,'','#lesson');
   teacherShell();teacherRender();chatStart().then(()=>{chatNavBadge();if(tcur()==='chat')teacherRender()});
 }
@@ -1880,6 +1948,7 @@ function teacherRender(){
   document.getElementById('tnav').innerHTML='<div class="navlbl">Учитель</div>'+TROUTES.map(([k,i,t])=>{const n=k==='chat'?chUnread():0;return `<a href="#${k}" class="${c===k?'active':''}">${ic(i)}${t}${n?`<span class="cnt">${n}</span>`:''}</a>`}).join('');
   TV[c]()}
 const TV={};
+TV.tests=()=>$v(`${head('Тесты','Баллы ежемесячных тестов ваших групп')}${T.groups.length?testsHTML():emptyState('Пока нет групп','Администратор центра ещё не назначил вам группы')}`);
 TV.chat=()=>$v(`${head('Чат','Коллеги, администратор и родители ваших учеников')}${chatView()}`);
 TV.lesson=()=>{
   const now=new Date(),h=now.getHours(),greet=h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
