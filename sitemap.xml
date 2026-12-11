@@ -4,14 +4,84 @@
     <loc>https://darsbox.vercel.app/</loc>
     <xhtml:link rel="alternate" hreflang="ru" href="https://darsbox.vercel.app/"/>
     <xhtml:link rel="alternate" hreflang="uz" href="https://darsbox.vercel.app/?lang=uz"/>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-11</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://darsbox.vercel.app/?lang=uz</loc>
     <xhtml:link rel="alternate" hreflang="ru" href="https://darsbox.vercel.app/"/>
     <xhtml:link rel="alternate" hreflang="uz" href="https://darsbox.vercel.app/?lang=uz"/>
-    <lastmod>2026-12-08</lastmod>
+    <lastmod>2026-12-11</lastmod>
     <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://darsbox.vercel.app/crm-dlya-uchebnogo-centra.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://darsbox.vercel.app/crm-dlya-uchebnogo-centra.html"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://darsbox.vercel.app/oquv-markazi-uchun-crm.html"/>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://darsbox.vercel.app/oquv-markazi-uchun-crm.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://darsbox.vercel.app/crm-dlya-uchebnogo-centra.html"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://darsbox.vercel.app/oquv-markazi-uchun-crm.html"/>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://darsbox.vercel.app/crm-dlya-yazykovoy-shkoly.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://darsbox.vercel.app/crm-dlya-yazykovoy-shkoly.html"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://darsbox.vercel.app/til-markazi-uchun-crm.html"/>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://darsbox.vercel.app/til-markazi-uchun-crm.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://darsbox.vercel.app/crm-dlya-yazykovoy-shkoly.html"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://darsbox.vercel.app/til-markazi-uchun-crm.html"/>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://darsbox.vercel.app/uchet-oplat-i-dolzhnikov.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://darsbox.vercel.app/uchet-oplat-i-dolzhnikov.html"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://darsbox.vercel.app/tolovlar-va-qarzdorlar-hisobi.html"/>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://darsbox.vercel.app/tolovlar-va-qarzdorlar-hisobi.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://darsbox.vercel.app/uchet-oplat-i-dolzhnikov.html"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://darsbox.vercel.app/tolovlar-va-qarzdorlar-hisobi.html"/>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://darsbox.vercel.app/uvedomleniya-roditelyam-v-telegram.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://darsbox.vercel.app/uvedomleniya-roditelyam-v-telegram.html"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://darsbox.vercel.app/ota-onalarga-telegram-xabarlar.html"/>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://darsbox.vercel.app/ota-onalarga-telegram-xabarlar.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://darsbox.vercel.app/uvedomleniya-roditelyam-v-telegram.html"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://darsbox.vercel.app/ota-onalarga-telegram-xabarlar.html"/>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://darsbox.vercel.app/uchet-poseshchaemosti-uchenikov.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://darsbox.vercel.app/uchet-poseshchaemosti-uchenikov.html"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://darsbox.vercel.app/oquvchilar-davomati-hisobi.html"/>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://darsbox.vercel.app/oquvchilar-davomati-hisobi.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://darsbox.vercel.app/uchet-poseshchaemosti-uchenikov.html"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://darsbox.vercel.app/oquvchilar-davomati-hisobi.html"/>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.8</priority>
   </url>
 </urlset>
